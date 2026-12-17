@@ -336,15 +336,15 @@ func exportThemeTemplate(dir string, th Theme) (string, error) {
 	return path, nil
 }
 
-// rontoLogoPixels is the 17x5 full-cell grid of the minimalist split-axis "rt"
+// rontoLogoPixels is the 14x5 full-cell grid of the minimalist split-axis "rt"
 // emblem. Every lit cell sets both fg and bg to the same colour on "█" so it
 // renders seamlessly across terminal fonts with zero half-block bleed.
 var rontoLogoPixels = []string{
-	"...........GG....",
-	"GG.GGGG...GGGG.GG",
-	".................",
-	"GG.........GG....",
-	"GG.........GG..CC",
+	".........GG...",
+	"GG.GGG..GGG.GG",
+	"..............",
+	"GG.......GG...",
+	"GG.......GG.CC",
 }
 
 // renderRontoLogo paints the minimalist split-axis "rt" emblem using solid
