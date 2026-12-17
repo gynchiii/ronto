@@ -22,7 +22,7 @@ const (
 // boxLeft is the side margin of the input box, cards and waiting dock.
 const boxLeft = 2
 
-const placeholder = `Ask anything... "SHIP IT!!!" ( / commands )`
+const placeholder = `Ask anything... "SHIP IT!!!" /commands`
 
 var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 
@@ -334,7 +334,7 @@ func heroBlock(m Model, w int, th Theme) []string {
 		out = append(out, strings.Repeat(" ", pad)+row)
 	}
 	if !custom {
-		mark := bold + th.Text + "R O N T O" + reset + "  " + th.BgSelect + th.Accent + " TUI " + reset
+		mark := bold + th.Text + "R O N T O" + reset + "  " + th.BgSelect + th.Accent + " HARNESS " + reset
 		mw := utf8.RuneCountInString(strip(mark))
 		out = append(out, "", strings.Repeat(" ", max(0, (w-mw)/2))+mark)
 	}

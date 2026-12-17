@@ -336,99 +336,48 @@ func exportThemeTemplate(dir string, th Theme) (string, error) {
 	return path, nil
 }
 
-// rontoLogoPixels is the 22x14 pixel grid of the Ronto split-axis "rt" emblem
-// rendered with half-block cells (2 vertical pixels per terminal row).
+// rontoLogoPixels is the 17x5 full-cell grid of the minimalist split-axis "rt"
+// emblem. Every lit cell sets both fg and bg to the same colour on "█" so it
+// renders seamlessly across terminal fonts with zero half-block bleed.
 var rontoLogoPixels = []string{
-	"..LLLLLLLLLLLLLLLLLL..",
-	".LTTTTTTTTTTTTTTTTTTL.",
-	"TTTTTTTTTTTTTHTHTTTTTT",
-	"TTTHTHHHHTTHHHTHHHTTTT",
-	"TTTGTGGGGTTGGGTGGGTTTT",
-	"TTTGTGTGGTTTTGTGTTTTTT",
-	"TTTGTGTTTTTTTGTGTTTTTT",
-	"TTTTTTTTTTTTTTTTTTTTTT",
-	"TTTGTGTTTTTTTGTGTTTTTT",
-	"TTTGTGTTTTTTTGTGTTTTTT",
-	"TTTGTGTTTTTTTGTGGGTTTT",
-	"TTTGTGTTTTTTTTTGGGTCTT",
-	".DTTTTTTTTTTTTTTTTTTD.",
-	"..DDDDDDDDDDDDDDDDDD..",
+	"...........GG....",
+	"GG.GGGG...GGGG.GG",
+	".................",
+	"GG.........GG....",
+	"GG.........GG..CC",
 }
 
-// renderRontoLogo paints the split-axis "rt" squircle emblem using Unicode
-// upper half-blocks so each terminal row holds two vertical pixels.
+// renderRontoLogo paints the minimalist split-axis "rt" emblem using solid
+// full-block cells with matching fg and bg colours.
 func renderRontoLogo(th Theme) []string {
-	pageHex := "#0d0618"
-	if th.Raw != nil && th.Raw["page"] != "" {
-		pageHex = th.Raw["page"]
-	}
-	// Use the default deep purple, violet and mint palette on the ronto theme,
-	// keep the classic teal and gold tribute on quecto, and adapt elsewhere.
-	plate := "#220b45"
-	plateHi := "#5c32a8"
-	plateLo := "#15062c"
 	glyph := "#9a75f0"
-	glyphHi := "#c4abff"
-	dot := "#7ff0b5"
+	accent := "#7ff0b5"
 	switch {
 	case th.Name == "quecto":
-		plate = "#0d9488"
-		plateHi = "#17bba9"
-		plateLo = "#0b7268"
 		glyph = "#fcd34d"
-		glyphHi = "#fee9a0"
-		dot = "#5eead4"
+		accent = "#2dd4bf"
 	case th.Name != "ronto" && th.Raw != nil:
-		if v := th.Raw["bg_select"]; v != "" {
-			plate = v
-		}
-		if v := th.Raw["edge"]; v != "" {
-			plateHi = v
-		}
-		if v := th.Raw["bg_card"]; v != "" {
-			plateLo = v
-		}
 		if v := th.Raw["accent"]; v != "" {
 			glyph = v
 		}
-		if v := th.Raw["vivid"]; v != "" {
-			glyphHi = v
-		}
 		if v := th.Raw["ok"]; v != "" {
-			dot = v
+			accent = v
 		}
 	}
-	colorFor := func(ch byte) (fg, bg string) {
-		switch ch {
-		case 'T':
-			return hexFG(plate), hexBG(plate)
-		case 'L':
-			return hexFG(plateHi), hexBG(plateHi)
-		case 'D':
-			return hexFG(plateLo), hexBG(plateLo)
-		case 'G':
-			return hexFG(glyph), hexBG(glyph)
-		case 'H':
-			return hexFG(glyphHi), hexBG(glyphHi)
-		case 'C':
-			return hexFG(dot), hexBG(dot)
-		default:
-			return hexFG(pageHex), th.Page
-		}
-	}
-	rows := make([]string, 0, len(rontoLogoPixels)/2)
-	for y := 0; y+1 < len(rontoLogoPixels); y += 2 {
-		top := rontoLogoPixels[y]
-		bot := rontoLogoPixels[y+1]
+	glyphCell := hexFG(glyph) + hexBG(glyph) + "█"
+	accentCell := hexFG(accent) + hexBG(accent) + "█"
+	rows := make([]string, 0, len(rontoLogoPixels))
+	for _, row := range rontoLogoPixels {
 		var b strings.Builder
-		for x := 0; x < len(top) && x < len(bot); x++ {
-			if top[x] == '.' && bot[x] == '.' {
+		for x := 0; x < len(row); x++ {
+			switch row[x] {
+			case 'G':
+				b.WriteString(glyphCell)
+			case 'C':
+				b.WriteString(accentCell)
+			default:
 				b.WriteString(th.Page + " ")
-				continue
 			}
-			tfg, _ := colorFor(top[x])
-			_, bbg := colorFor(bot[x])
-			b.WriteString(tfg + bbg + "▀")
 		}
 		b.WriteString(reset)
 		rows = append(rows, b.String())
