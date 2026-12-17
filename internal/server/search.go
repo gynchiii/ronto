@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/search"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/search"
 )
 
 // searchJSON is the search block as the settings dialog draws it. The key

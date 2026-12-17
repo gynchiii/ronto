@@ -1,6 +1,2 @@
-web/node_modules
-web/dist
-internal/web/dist/*
-!internal/web/dist/.gitkeep
-/quecto-harness
+/ronto
 .DS_Store

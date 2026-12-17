@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/mcp"
+	"github.com/gynchiii/ronto/internal/mcp"
 )
 
 // MCPServer is one configured MCP server.

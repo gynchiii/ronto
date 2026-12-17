@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 func init() {

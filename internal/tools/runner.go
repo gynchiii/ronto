@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/mcp"
-	"github.com/jesdga95/quecto-harness/internal/search"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/mcp"
+	"github.com/gynchiii/ronto/internal/search"
 )
 
 // Runner executes the file and shell tools against one project root. Relative

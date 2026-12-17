@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/diff"
+	"github.com/gynchiii/ronto/internal/diff"
 )
 
 // parseDiff reads the output of git diff into files with every hunk whole.

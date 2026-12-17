@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/perms"
-	"github.com/jesdga95/quecto-harness/internal/prompts"
-	"github.com/jesdga95/quecto-harness/internal/search"
-	"github.com/jesdga95/quecto-harness/internal/store"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/perms"
+	"github.com/gynchiii/ronto/internal/prompts"
+	"github.com/gynchiii/ronto/internal/search"
+	"github.com/gynchiii/ronto/internal/store"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // recorder collects published events so a test can assert what a browser

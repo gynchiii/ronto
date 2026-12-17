@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/agent"
-	"github.com/jesdga95/quecto-harness/internal/git"
+	"github.com/gynchiii/ronto/internal/agent"
+	"github.com/gynchiii/ronto/internal/git"
 )
 
 // logLimit is how many commits the history lists.

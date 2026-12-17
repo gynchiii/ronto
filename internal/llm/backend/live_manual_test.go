@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	. "github.com/jesdga95/quecto-harness/internal/llm"
+	. "github.com/gynchiii/ronto/internal/llm"
 )
 
 // TestLiveResponses runs the responses backend against a real endpoint. It is

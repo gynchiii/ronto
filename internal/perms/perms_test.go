@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
 func newStore(t *testing.T) *config.Store {

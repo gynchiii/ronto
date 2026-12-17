@@ -26,21 +26,21 @@ type Paths struct {
 	URL       string
 }
 
-// DiscoverPaths honours $QUECTO_HARNESS_HOME and otherwise puts the state
+// DiscoverPaths honours $RONTO_HOME and otherwise puts the state
 // directory beside the user's home.
 func DiscoverPaths() (Paths, error) {
-	if h := os.Getenv("QUECTO_HARNESS_HOME"); h != "" {
+	if h := os.Getenv("RONTO_HOME"); h != "" {
 		abs, err := filepath.Abs(h)
 		if err != nil {
-			return Paths{}, errors.New("Resolve $QUECTO_HARNESS_HOME " + h + ": give it an absolute path")
+			return Paths{}, errors.New("Resolve $RONTO_HOME " + h + ": give it an absolute path")
 		}
 		return DiscoverPathsIn(abs), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return Paths{}, errors.New("Find your home directory: set $QUECTO_HARNESS_HOME to the state directory you want")
+		return Paths{}, errors.New("Find your home directory: set $RONTO_HOME to the state directory you want")
 	}
-	return DiscoverPathsIn(filepath.Join(home, ".quecto-harness")), nil
+	return DiscoverPathsIn(filepath.Join(home, ".ronto")), nil
 }
 
 func DiscoverPathsIn(home string) Paths {

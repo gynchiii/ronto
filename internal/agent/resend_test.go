@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // lastUserSeq is what the browser names a message by when it asks for it to

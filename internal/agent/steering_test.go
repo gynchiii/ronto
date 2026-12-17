@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // queueDuringTurn sends a message while the model is answering, which is where

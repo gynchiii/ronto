@@ -317,15 +317,15 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	return start
 }
 
-// heroBlock draws the centered Quecto { } squircle emblem (or a custom ASCII
-// banner from ~/.quecto-harness/tui-banner.txt), wordmark badge and metadata.
+// heroBlock draws the centered Ronto { } squircle emblem (or a custom ASCII
+// banner from ~/.ronto/tui-banner.txt), wordmark badge and metadata.
 func heroBlock(m Model, w int, th Theme) []string {
 	var styled []string
 	custom := len(m.Banner) > 0
 	if custom {
 		styled = styleBanner(m.Banner, th)
 	} else {
-		styled = renderQuectoLogo(th)
+		styled = renderRontoLogo(th)
 	}
 	var out []string
 	for _, row := range styled {
@@ -334,7 +334,7 @@ func heroBlock(m Model, w int, th Theme) []string {
 		out = append(out, strings.Repeat(" ", pad)+row)
 	}
 	if !custom {
-		mark := bold + th.Text + "Q U E C T O" + reset + "  " + th.BgSelect + th.Accent + " HARNESS " + reset
+		mark := bold + th.Text + "R O N T O" + reset + "  " + th.BgSelect + th.Accent + " TUI " + reset
 		mw := utf8.RuneCountInString(strip(mark))
 		out = append(out, "", strings.Repeat(" ", max(0, (w-mw)/2))+mark)
 	}
@@ -1359,7 +1359,7 @@ func statusLabel(status string) string {
 	case "compacting":
 		return "COMPACTING"
 	}
-	return "QUECTO"
+	return "RONTO"
 }
 
 // toneFor is the box border colour for one row. Active turns run a gentle

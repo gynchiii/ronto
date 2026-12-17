@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // userParts is the content of the newest user message of a recorded request.

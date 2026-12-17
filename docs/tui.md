@@ -1,42 +1,35 @@
-# Quecto terminal UI
+# Ronto terminal UI
 
-`quecto-harness tui` operates a running harness from a terminal or a tmux pane. It
-speaks the same HTTP API and SSE stream as the web UI, reads nothing from disk
-directly, and adds no TUI framework dependency beyond `golang.org/x/term`.
+`ronto` runs a terminal-first coding agent from a shell or a tmux pane. The TUI
+speaks the local daemon's HTTP API and SSE stream, reads nothing from session
+files directly, and adds no TUI framework dependency beyond `golang.org/x/term`.
 
 <p align="center">
-  <img alt="Empty session screen with the Quecto emblem and centered composer" src="screenshots/tui-home.png" width="49%">
+  <img alt="Empty session screen with the Ronto emblem and centered composer" src="screenshots/tui-home.png" width="49%">
   <img alt="Active conversation with user cards, collapsed thoughts, markdown replies and context meter" src="screenshots/tui-chat.png" width="49%">
 </p>
 
 ## Launch
 
-Attach from any shell (if no harness server is running yet, `tui` starts one in the
-background automatically with `--no-open` and writes its logs to `~/.quecto-harness/log/`):
+Run `ronto` from any shell (if no daemon is running yet, `ronto` starts one in
+the background automatically via `ronto serve` and writes its logs to
+`~/.ronto/log/`):
 
 ```sh
-quecto-harness tui [folder]
-quecto-harness tui --session <id>
-quecto-harness tui --home /path/to/state .
+ronto                     # opens the TUI in the current directory
+ronto /path/to/repo       # opens the TUI in /path/to/repo
+ronto --session <id>      # attaches to a specific session
+ronto --home /path/state  # uses a custom state directory
 ```
 
-Passing a folder registers it on the project list if it is not already there and opens
-its newest conversation.
-
-Symlinking the binary as `quecto` makes bare `quecto` open the TUI in the current
-folder:
-
-```sh
-ln -sf /path/to/quecto-harness /usr/local/bin/quecto
-quecto        # opens the TUI in the current directory
-quecto /repo  # opens the TUI in /repo
-```
+Passing a folder registers it on the project list if it is not already there and
+opens its newest conversation.
 
 ## Interface
 
-- **Empty screen.** Displays the Quecto `{ }` half-block emblem, active agent, model,
+- **Empty screen.** Displays the Ronto `{ }` half-block emblem, active agent, model,
   version and a centered composer. Custom ASCII art placed in
-  `~/.quecto-harness/tui-banner.txt` replaces the default emblem.
+  `~/.ronto/tui-banner.txt` replaces the default emblem.
 - **Header and footer.** Shows the session title, session count, Git branch and dirty
   marker, live context meter (progress bar and percentage when `n_ctx` is known, or
   measured token count otherwise), MCP server status and permission policy.
@@ -51,9 +44,9 @@ quecto /repo  # opens the TUI in /repo
   cards support multi-step questions, multi-select (`Space` to toggle) and an explicit
   `Type your own answer` option, keeping the composer locked against accidental sends
   until an option or custom answer mode is chosen.
-- **Clean-install onboarding.** Launching `quecto-harness tui` against a fresh harness
+- **Clean-install onboarding.** Launching `ronto` against a fresh state directory
   with no project or agent configured yet opens directly onto the home screen and guides
-  you to `/project` and `/agent` without requiring a browser.
+  you to `/project` and `/agent`.
 - **Inline slash menu and floating modals.** Typing `/` in the composer opens a
   live-filtered autocomplete menu directly above the input box. Centered dialogs
   (`Ctrl+X`, `Ctrl+S`, `Ctrl+G`, `/agent`, `/mcp`, `/settings`, `/context`, `/theme`)
@@ -147,20 +140,20 @@ from the terminal:
 
 Eight 24-bit TrueColor themes ship built in:
 
-`quecto` (default), `basalt`, `cyberdeck`, `ghost`, `amber-crt`, `tokyo-night`,
+`ronto` (default), `basalt`, `cyberdeck`, `ghost`, `amber-crt`, `tokyo-night`,
 `synth-slate`, `catppuccin`.
 
 Navigating `/theme` previews each palette live behind the modal. `Enter` writes the
-selection to `~/.quecto-harness/tui-theme`; `Esc` reverts.
+selection to `~/.ronto/tui-theme`; `Esc` reverts.
 
 ### Custom JSON themes
 
-Drop any `.json` file into `~/.quecto-harness/themes/` to add or override a theme.
+Drop any `.json` file into `~/.ronto/themes/` to add or override a theme.
 Run `/theme-export` to generate a complete starting template from the active theme:
 
 ```json
 {
-  "name": "custom-quecto",
+  "name": "custom-ronto",
   "description": "Custom palette",
   "edge": "#2dd4bf",
   "teal": "#0d9488",
@@ -187,7 +180,7 @@ Any omitted field inherits its default value.
 
 ### Custom ASCII banner and global rules
 
-- **`~/.quecto-harness/tui-banner.txt`:** plain text or Unicode block art shown on
+- **`~/.ronto/tui-banner.txt`:** plain text or Unicode block art shown on
   empty sessions in place of the default `{ }` emblem (up to 12 lines).
-- **`~/.quecto-harness/AGENTS.md`:** global rules loaded into the system prompt for
+- **`~/.ronto/AGENTS.md`:** global rules loaded into the system prompt for
   every project ahead of the repository's own `AGENTS.md` (same 256 KB cap).

@@ -30,7 +30,7 @@ type Options struct {
 // Run holds the terminal until the context ends or the person quits.
 func Run(ctx context.Context, opt Options) error {
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
-		return errors.New("This is not a terminal: run quecto-harness tui from a shell or a tmux pane")
+		return errors.New("This is not a terminal: run ronto from a shell or a tmux pane")
 	}
 	width, height := termSize(80, 24)
 	state, err := term.MakeRaw(int(os.Stdin.Fd()))
@@ -1818,7 +1818,7 @@ func (a *app) attachLocalPath(path, displayName string) {
 }
 
 // pasteFromClipboard reads an image or file from the host clipboard, stores
-// image bytes in the local harness uploads folder (~/.quecto-harness/uploads),
+// image bytes in the local harness uploads folder (~/.ronto/uploads),
 // and attaches the local path to the current message. Falls back to text paste.
 func (a *app) pasteFromClipboard() {
 	if a.root == nil {
@@ -2385,9 +2385,9 @@ func (a *app) commandItems() []command {
 		{Category: "Harness settings", Name: "MCP servers", Badge: "/mcp", Hint: "Inspect MCP status and toggle servers on or off", run: func() bool { a.commands = false; a.openMCP(); return false }},
 		{Category: "Harness settings", Name: "General settings", Badge: "/settings", Hint: "Edit compaction threshold, shell, timeouts and limits", run: func() bool { a.commands = false; a.openSettings(); return false }},
 
-		{Category: "Appearance & system", Name: "Theme", Badge: a.theme.Name, Hint: "Live preview built-in and ~/.quecto-harness/themes/*.json themes", run: func() bool { a.commands = false; a.openThemes(); return false }},
+		{Category: "Appearance & system", Name: "Theme", Badge: a.theme.Name, Hint: "Live preview built-in and ~/.ronto/themes/*.json themes", run: func() bool { a.commands = false; a.openThemes(); return false }},
 		{Category: "Appearance & system", Name: "Verbosity", Badge: "ctrl+l · " + nonEmpty(a.verbosity, "medium"), Hint: "Control transcript detail: low, medium or high", run: func() bool { a.commands = false; a.openVerbosity(); return false }},
-		{Category: "Appearance & system", Name: "Export theme template", Badge: "/theme-export", Hint: "Write a customizable JSON theme into ~/.quecto-harness/themes", run: closeIt(a.exportTheme)},
+		{Category: "Appearance & system", Name: "Export theme template", Badge: "/theme-export", Hint: "Write a customizable JSON theme into ~/.ronto/themes", run: closeIt(a.exportTheme)},
 		{Category: "Appearance & system", Name: "View status", Badge: "/status", Hint: "Show active mode, agent, model, context fill and policy", run: closeIt(a.status)},
 		{Category: "Appearance & system", Name: "Help & keybindings", Badge: "/help", Hint: "Show shortcuts, slash commands and customization paths", run: func() bool { a.commands = false; a.openHelp(); return false }},
 		{Category: "Appearance & system", Name: "Quit", Badge: "ctrl+c", Hint: "Leave the terminal UI (the harness keeps running)", run: func() bool { return true }},
@@ -2422,14 +2422,14 @@ func (a *app) buildPickPalette() palette {
 	case "theme":
 		return palette{
 			Title:    "Themes",
-			Subtitle: "Custom themes load from ~/.quecto-harness/themes/*.json",
+			Subtitle: "Custom themes load from ~/.ronto/themes/*.json",
 			Items:    a.themeItems(),
 			Footer:   "↑↓ live preview · Enter save · Esc revert",
 		}
 	case "verbosity":
 		return palette{
 			Title:    "Verbosity",
-			Subtitle: "Controls transcript detail (saved in ~/.quecto-harness/tui-verbosity)",
+			Subtitle: "Controls transcript detail (saved in ~/.ronto/tui-verbosity)",
 			Items:    a.verbosityItems(),
 			Footer:   "↑↓ move · Enter apply · Esc close",
 		}
@@ -2493,14 +2493,14 @@ func (a *app) buildPickPalette() palette {
 	case "settings":
 		return palette{
 			Title:    "General settings",
-			Subtitle: "Saved directly to ~/.quecto-harness/config.json",
+			Subtitle: "Saved directly to ~/.ronto/config.json",
 			Items:    a.settingsItems(),
 			Footer:   "↑↓ move · Enter edit or toggle · Esc close",
 		}
 	case "mcp":
 		return palette{
 			Title:    "MCP servers",
-			Subtitle: "Configured in ~/.quecto-harness/mcp.json",
+			Subtitle: "Configured in ~/.ronto/mcp.json",
 			Items:    a.mcpItems(),
 			Footer:   "Enter toggle · e edit · t probe · d delete · r refresh · Esc close",
 		}
@@ -3570,12 +3570,12 @@ func (a *app) openHelp() {
 		row("/theme", "Live preview themes (/theme-export writes JSON template)"),
 		"",
 		head("Customization"),
-		row("Global rules", "~/.quecto-harness/AGENTS.md"),
-		row("Custom themes", "~/.quecto-harness/themes/<name>.json"),
-		row("Custom ASCII art", "~/.quecto-harness/tui-banner.txt"),
+		row("Global rules", "~/.ronto/AGENTS.md"),
+		row("Custom themes", "~/.ronto/themes/<name>.json"),
+		row("Custom ASCII art", "~/.ronto/tui-banner.txt"),
 	}
 	a.mu.Lock()
-	a.viewModal = &viewer{Title: "Help & keybindings", Subtitle: "Quecto TUI", Lines: lines}
+	a.viewModal = &viewer{Title: "Help & keybindings", Subtitle: "Ronto TUI", Lines: lines}
 	a.viewKind = "help"
 	a.mu.Unlock()
 	a.ping()

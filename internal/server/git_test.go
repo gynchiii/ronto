@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/git"
+	"github.com/gynchiii/ronto/internal/git"
 )
 
 // TestGitRoutes drives a project from no repository to a commit through the

@@ -18,7 +18,7 @@ import (
 	// Zones load from the binary where the system has no zone database.
 	_ "time/tzdata"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
 const (

@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // tailLines is how many lines of a background command the browser and the

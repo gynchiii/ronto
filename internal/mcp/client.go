@@ -98,7 +98,7 @@ func (c *Client) initialize(ctx context.Context, version string) error {
 	params := map[string]any{
 		"protocolVersion": latestVersion,
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "quecto-harness", "title": "Quecto Harness", "version": version},
+		"clientInfo":      map[string]any{"name": "ronto", "title": "Ronto", "version": version},
 	}
 	var res struct {
 		ProtocolVersion *string `json:"protocolVersion"`

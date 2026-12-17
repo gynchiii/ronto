@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	. "github.com/jesdga95/quecto-harness/internal/llm"
+	. "github.com/gynchiii/ronto/internal/llm"
 )
 
 // A server that closes a kept-alive connection when the next request arrives

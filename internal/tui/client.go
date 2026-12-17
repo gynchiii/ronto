@@ -645,7 +645,7 @@ func (c *Client) SendSteerNow(ctx context.Context, sessionID, steerID string) (b
 }
 
 // PasteUpload stores pasted image or file bytes in the harness's local uploads
-// directory (~/.quecto-harness/uploads) and returns the saved path.
+// directory (~/.ronto/uploads) and returns the saved path.
 func (c *Client) PasteUpload(ctx context.Context, name string, data []byte) (string, error) {
 	var out struct {
 		Path string `json:"path"`

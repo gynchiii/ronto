@@ -20,9 +20,9 @@ func lockDirectoryEntry(dir, name string) (release func(), err error) {
 		f.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
 			if name == sessionsLockName {
-				return nil, fmt.Errorf("Another quecto-harness is using the sessions directory %s: stop it or choose a separate sessions directory", dir)
+				return nil, fmt.Errorf("Another ronto daemon is using the sessions directory %s: stop it or choose a separate sessions directory", dir)
 			}
-			return nil, fmt.Errorf("Another quecto-harness is already running on the state in %s: stop it first, or pass --home to use another state directory", dir)
+			return nil, fmt.Errorf("Another ronto daemon is already running on the state in %s: stop it first, or pass --home to use another state directory", dir)
 		}
 		return nil, fmt.Errorf("Lock %s: %w", path, err)
 	}

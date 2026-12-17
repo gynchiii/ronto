@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // errNoDialog is returned when the host has no chooser installed.

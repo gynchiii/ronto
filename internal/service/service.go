@@ -13,10 +13,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
-const label = "io.quecto.harness"
+const label = "io.ronto.daemon"
 
 // Spec is everything the unit text needs.
 type Spec struct {
@@ -43,7 +43,7 @@ const DefaultPath = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 func NewSpec(home, listen string) (Spec, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return Spec{}, errors.New("Find the running binary: install quecto-harness somewhere permanent and run it from there")
+		return Spec{}, errors.New("Find the running binary: install ronto somewhere permanent and run it from there")
 	}
 	if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
@@ -88,9 +88,9 @@ func UnitPath(home string) (string, error) {
 	case "darwin":
 		return filepath.Join(base, "Library", "LaunchAgents", label+".plist"), nil
 	case "linux":
-		return filepath.Join(base, ".config", "systemd", "user", "quecto-harness.service"), nil
+		return filepath.Join(base, ".config", "systemd", "user", "ronto.service"), nil
 	}
-	return "", fmt.Errorf("No service support on %s: run quecto-harness yourself", runtime.GOOS)
+	return "", fmt.Errorf("No service support on %s: run ronto serve yourself", runtime.GOOS)
 }
 
 // UnitText renders the unit without touching the filesystem.
@@ -105,11 +105,11 @@ func UnitText(s Spec) (string, string, error) {
 	case "linux":
 		return path, systemdText(s), nil
 	}
-	return "", "", fmt.Errorf("No service support on %s: run quecto-harness yourself", runtime.GOOS)
+	return "", "", fmt.Errorf("No service support on %s: run ronto serve yourself", runtime.GOOS)
 }
 
 func args(s Spec) []string {
-	out := []string{s.Binary, "--no-open"}
+	out := []string{s.Binary, "serve"}
 	if s.Listen != "" {
 		out = append(out, "--listen", s.Listen)
 	}
@@ -134,8 +134,8 @@ func plistText(s Spec) string {
 	b.WriteString("\t<key>KeepAlive</key>\n\t<true/>\n")
 	b.WriteString("\t<key>ProcessType</key>\n\t<string>Background</string>\n")
 	b.WriteString("\t<key>WorkingDirectory</key>\n\t<string>" + xmlEscape(s.Home) + "</string>\n")
-	b.WriteString("\t<key>StandardOutPath</key>\n\t<string>" + xmlEscape(filepath.Join(s.LogDir, "harness.log")) + "</string>\n")
-	b.WriteString("\t<key>StandardErrorPath</key>\n\t<string>" + xmlEscape(filepath.Join(s.LogDir, "harness.err")) + "</string>\n")
+	b.WriteString("\t<key>StandardOutPath</key>\n\t<string>" + xmlEscape(filepath.Join(s.LogDir, "daemon.log")) + "</string>\n")
+	b.WriteString("\t<key>StandardErrorPath</key>\n\t<string>" + xmlEscape(filepath.Join(s.LogDir, "daemon.err")) + "</string>\n")
 	b.WriteString("\t<key>EnvironmentVariables</key>\n\t<dict>\n")
 	b.WriteString("\t\t<key>HOME</key>\n\t\t<string>" + xmlEscape(home) + "</string>\n")
 	b.WriteString("\t\t<key>PATH</key>\n\t\t<string>" + xmlEscape(s.Path) + "</string>\n")
@@ -160,7 +160,7 @@ func systemdText(s Spec) string {
 		exec.WriteString(quoteUnit(a))
 	}
 	return "[Unit]\n" +
-		"Description=quecto harness\n" +
+		"Description=Ronto daemon\n" +
 		"After=network-online.target\n" +
 		"\n[Service]\n" +
 		"Type=simple\n" +
@@ -169,8 +169,8 @@ func systemdText(s Spec) string {
 		"Environment=PATH=" + s.Path + "\n" +
 		"Restart=on-failure\n" +
 		"RestartSec=3\n" +
-		"StandardOutput=append:" + filepath.Join(s.LogDir, "harness.log") + "\n" +
-		"StandardError=append:" + filepath.Join(s.LogDir, "harness.err") + "\n" +
+		"StandardOutput=append:" + filepath.Join(s.LogDir, "daemon.log") + "\n" +
+		"StandardError=append:" + filepath.Join(s.LogDir, "daemon.err") + "\n" +
 		"\n[Install]\n" +
 		"WantedBy=default.target\n"
 }
@@ -211,7 +211,7 @@ func Install(s Spec) error {
 		if out, err := runOut("systemctl", "--user", "daemon-reload"); err != nil {
 			return fmt.Errorf("Reload the user units: %s", strings.TrimSpace(out))
 		}
-		if out, err := runOut("systemctl", "--user", "enable", "--now", "quecto-harness"); err != nil {
+		if out, err := runOut("systemctl", "--user", "enable", "--now", "ronto"); err != nil {
 			return fmt.Errorf("Enable the unit: %s", strings.TrimSpace(out))
 		}
 	}
@@ -230,7 +230,7 @@ func Uninstall(home string) error {
 	case "darwin":
 		run("launchctl", "bootout", "gui/"+uid+"/"+label)
 	case "linux":
-		run("systemctl", "--user", "disable", "--now", "quecto-harness")
+		run("systemctl", "--user", "disable", "--now", "ronto")
 	}
 	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("Remove %s: check the permissions on the folder", path)
@@ -260,7 +260,7 @@ func Report(home string) (Status, error) {
 			st.Running, st.Detail = ParseLaunchctl(out)
 		}
 	case "linux":
-		out, _ := runOut("systemctl", "--user", "is-active", "quecto-harness")
+		out, _ := runOut("systemctl", "--user", "is-active", "ronto")
 		st.Detail = strings.TrimSpace(out)
 		st.Running = st.Detail == "active"
 	}

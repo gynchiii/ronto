@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/search"
+	"github.com/gynchiii/ronto/internal/search"
 )
 
 // minCharsPerHit is the most a budget gives one result: below it a page comes

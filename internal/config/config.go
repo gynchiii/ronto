@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/search"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/search"
 )
 
 // File mirrors config.json. A nil field is absent and takes the default,

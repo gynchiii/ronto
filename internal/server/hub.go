@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/agent"
+	"github.com/gynchiii/ronto/internal/agent"
 )
 
 const (

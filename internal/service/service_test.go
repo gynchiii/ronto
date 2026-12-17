@@ -9,9 +9,9 @@ import (
 
 func spec() Spec {
 	return Spec{
-		Binary: "/usr/local/bin/quecto-harness",
-		Home:   "/home/jay/.quecto-harness",
-		LogDir: "/home/jay/.quecto-harness/log",
+		Binary: "/usr/local/bin/ronto",
+		Home:   "/home/jay/.ronto",
+		LogDir: "/home/jay/.ronto/log",
 		Path:   "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 	}
 }
@@ -19,12 +19,12 @@ func spec() Spec {
 func TestPlistText(t *testing.T) {
 	body := plistText(spec())
 	for _, want := range []string{
-		"<key>Label</key>", "io.quecto.harness",
-		"<string>/usr/local/bin/quecto-harness</string>",
-		"<string>--no-open</string>",
+		"<key>Label</key>", "io.ronto.daemon",
+		"<string>/usr/local/bin/ronto</string>",
+		"<string>serve</string>",
 		"<key>KeepAlive</key>", "<key>RunAtLoad</key>",
-		"/home/jay/.quecto-harness/log/harness.log",
-		"/home/jay/.quecto-harness/log/harness.err",
+		"/home/jay/.ronto/log/daemon.log",
+		"/home/jay/.ronto/log/daemon.err",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("plist does not contain %q", want)
@@ -42,7 +42,7 @@ func TestPlistText(t *testing.T) {
 func TestPlistCarriesListenAndEscapes(t *testing.T) {
 	s := spec()
 	s.Listen = "0.0.0.0:9000"
-	s.Home = "/home/jay & co/.quecto-harness"
+	s.Home = "/home/jay & co/.ronto"
 	body := plistText(s)
 	if !strings.Contains(body, "<string>--listen</string>") || !strings.Contains(body, "<string>0.0.0.0:9000</string>") {
 		t.Error("plist does not carry the listen address")
@@ -62,12 +62,12 @@ func TestPlistCarriesListenAndEscapes(t *testing.T) {
 func TestSystemdText(t *testing.T) {
 	body := systemdText(spec())
 	for _, want := range []string{
-		"Description=quecto harness",
-		"ExecStart=/usr/local/bin/quecto-harness --no-open",
-		"WorkingDirectory=/home/jay/.quecto-harness",
+		"Description=Ronto daemon",
+		"ExecStart=/usr/local/bin/ronto serve",
+		"WorkingDirectory=/home/jay/.ronto",
 		"Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 		"Restart=on-failure",
-		"StandardOutput=append:/home/jay/.quecto-harness/log/harness.log",
+		"StandardOutput=append:/home/jay/.ronto/log/daemon.log",
 		"WantedBy=default.target",
 	} {
 		if !strings.Contains(body, want) {
@@ -78,9 +78,9 @@ func TestSystemdText(t *testing.T) {
 
 func TestSystemdQuotesAPathWithASpace(t *testing.T) {
 	s := spec()
-	s.Binary = "/home/jay/my tools/quecto-harness"
+	s.Binary = "/home/jay/my tools/ronto"
 	body := systemdText(s)
-	if !strings.Contains(body, `ExecStart="/home/jay/my tools/quecto-harness" --no-open`) {
+	if !strings.Contains(body, `ExecStart="/home/jay/my tools/ronto" serve`) {
 		t.Errorf("ExecStart was not quoted:\n%s", body)
 	}
 }
@@ -95,12 +95,12 @@ func TestPathWithPrependsTheBinaryDirectory(t *testing.T) {
 }
 
 func TestTemporaryBinaryIsRefused(t *testing.T) {
-	for _, p := range []string{"/tmp/go-build123/quecto-harness", "/var/folders/x/T/quecto-harness"} {
+	for _, p := range []string{"/tmp/go-build123/ronto", "/var/folders/x/T/ronto"} {
 		if !isTemporary(p) {
 			t.Errorf("%s was not recognised as temporary", p)
 		}
 	}
-	if isTemporary("/usr/local/bin/quecto-harness") {
+	if isTemporary("/usr/local/bin/ronto") {
 		t.Error("an installed binary was called temporary")
 	}
 }
@@ -112,14 +112,14 @@ func TestUnitTextMatchesThePlatform(t *testing.T) {
 	}
 	switch runtime.GOOS {
 	case "darwin":
-		if !strings.HasSuffix(path, "Library/LaunchAgents/io.quecto.harness.plist") {
+		if !strings.HasSuffix(path, "Library/LaunchAgents/io.ronto.daemon.plist") {
 			t.Errorf("path = %q", path)
 		}
 		if !strings.HasPrefix(body, "<?xml") {
 			t.Error("body is not a plist")
 		}
 	case "linux":
-		if !strings.HasSuffix(path, ".config/systemd/user/quecto-harness.service") {
+		if !strings.HasSuffix(path, ".config/systemd/user/ronto.service") {
 			t.Errorf("path = %q", path)
 		}
 		if !strings.HasPrefix(body, "[Unit]") {
@@ -129,11 +129,11 @@ func TestUnitTextMatchesThePlatform(t *testing.T) {
 }
 
 func TestParseLaunchctl(t *testing.T) {
-	out := `io.quecto.harness = {
+	out := `io.ronto.daemon = {
 	active count = 1
 	state = running
 	pid = 4711
-	program = /usr/local/bin/quecto-harness
+	program = /usr/local/bin/ronto
 }`
 	running, detail := ParseLaunchctl(out)
 	if !running || detail != "state = running" {

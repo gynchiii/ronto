@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // mediaReadTimeout bounds the read that asks the model server what it takes,

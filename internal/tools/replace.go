@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
 // ReplaceInFile makes a list of exact replacements in one file, in order. A

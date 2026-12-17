@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/mcp"
+	"github.com/gynchiii/ronto/internal/mcp"
 )
 
 func decodeServers(t *testing.T, body []byte) []mcpServerJSON {

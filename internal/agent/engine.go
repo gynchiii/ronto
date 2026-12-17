@@ -13,14 +13,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/mcp"
-	"github.com/jesdga95/quecto-harness/internal/perms"
-	"github.com/jesdga95/quecto-harness/internal/prompts"
-	"github.com/jesdga95/quecto-harness/internal/routines"
-	"github.com/jesdga95/quecto-harness/internal/store"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/mcp"
+	"github.com/gynchiii/ronto/internal/perms"
+	"github.com/gynchiii/ronto/internal/prompts"
+	"github.com/gynchiii/ronto/internal/routines"
+	"github.com/gynchiii/ronto/internal/store"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // titleTimeout and titleTokens bound the naming request, since it stands
@@ -2800,7 +2800,7 @@ func (e *Engine) offerAnswerNow(s *Session, back Backend, f llm.Features) string
 	if !f.AnswerNow {
 		return ""
 	}
-	id := "qh-" + rand.Text()
+	id := "ronto-" + rand.Text()
 	s.mu.Lock()
 	s.answer = &answerTarget{back: back, id: id}
 	s.mu.Unlock()

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/jesdga95/quecto-harness/internal/diff"
+	"github.com/gynchiii/ronto/internal/diff"
 )
 
 // listLimit bounds the files one group lists, for a tree with a large folder

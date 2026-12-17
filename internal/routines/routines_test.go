@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
 type fake struct {

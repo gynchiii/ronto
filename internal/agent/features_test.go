@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
 const (
@@ -49,7 +49,7 @@ func TestBasaltIsSentTheSessionAndRequest(t *testing.T) {
 	if hdr.Get("X-Session-Id") != s.ID {
 		t.Errorf("session header = %q, want %q", hdr.Get("X-Session-Id"), s.ID)
 	}
-	if !strings.HasPrefix(hdr.Get("X-Client-Request-Id"), "qh-") {
+	if !strings.HasPrefix(hdr.Get("X-Client-Request-Id"), "ronto-") {
 		t.Errorf("request id header = %q", hdr.Get("X-Client-Request-Id"))
 	}
 }

@@ -146,7 +146,7 @@ func (a *app) agentEditItems() []command {
 
 		{Category: "Actions", Name: "Test connection (probe)", Badge: "probe", Hint: "Contact the server and list available models without loading them"},
 		{Category: "Actions", Name: "Select as active agent", Badge: "active", Active: ag.ID == a.agentID, Hint: "Make this the primary agent answering sessions"},
-		{Category: "Actions", Name: "Delete agent", Badge: "danger", Hint: "Remove this agent from ~/.quecto-harness/config.json"},
+		{Category: "Actions", Name: "Delete agent", Badge: "danger", Hint: "Remove this agent from ~/.ronto/config.json"},
 	}
 }
 
@@ -558,7 +558,7 @@ func (a *app) mcpEditItems() []command {
 		command{Category: "Policy & limits", Name: "Auto-allowed tools", Badge: allowBadge, Hint: "Comma-separated tool names allowed without prompting (* for all)"},
 		command{Category: "Policy & limits", Name: "Disabled tools", Badge: disBadge, Hint: "Comma-separated tool names hidden from the model"},
 		command{Category: "Actions", Name: "Test server (probe & list tools)", Badge: "probe", Hint: "Start the server, inspect every exposed tool and stop it"},
-		command{Category: "Actions", Name: "Delete MCP server", Badge: "danger", Hint: "Remove this server from ~/.quecto-harness/mcp.json"},
+		command{Category: "Actions", Name: "Delete MCP server", Badge: "danger", Hint: "Remove this server from ~/.ronto/mcp.json"},
 	)
 	return out
 }

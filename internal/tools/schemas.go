@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/mcp"
-	"github.com/jesdga95/quecto-harness/internal/prompts"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/mcp"
+	"github.com/gynchiii/ronto/internal/prompts"
 )
 
 // schemas is built once, so a turn marshals the definitions rather than

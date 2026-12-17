@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/gynchiii/ronto/internal/config"
 )
 
 // testRoot builds the layout the path guard table is written against.
@@ -46,7 +46,7 @@ func testRoot(t *testing.T, base string) *Runner {
 func TestPathGuard(t *testing.T) {
 	// The /tmp copy only passes because the root is symlink-resolved at
 	// construction; on macOS /tmp is itself a symlink.
-	tmpBase, err := os.MkdirTemp("/tmp", "quecto-guard-")
+	tmpBase, err := os.MkdirTemp("/tmp", "ronto-guard-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -777,7 +777,7 @@ func TestToolsStayOutOfLinksAndTheStateDir(t *testing.T) {
 	os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("needle outside\n"), 0o644)
 	os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(base, "link.txt"))
 	os.WriteFile(filepath.Join(base, "inside.txt"), []byte("needle inside\n"), 0o644)
-	state := filepath.Join(base, ".quecto-harness")
+	state := filepath.Join(base, ".ronto")
 	os.MkdirAll(state, 0o700)
 	os.WriteFile(filepath.Join(state, "token"), []byte("needle token\n"), 0o600)
 	r := testRoot(t, base)
@@ -790,10 +790,10 @@ func TestToolsStayOutOfLinksAndTheStateDir(t *testing.T) {
 	if !strings.Contains(res.Output, "inside.txt") || strings.Contains(res.Output, "outside") || strings.Contains(res.Output, "token") {
 		t.Errorf("grep = %q, want the file inside only", res.Output)
 	}
-	if _, err := r.ReadFile(context.Background(), json.RawMessage(`{"path":".quecto-harness/token"}`)); err == nil || !strings.Contains(err.Error(), "state folder") {
+	if _, err := r.ReadFile(context.Background(), json.RawMessage(`{"path":".ronto/token"}`)); err == nil || !strings.Contains(err.Error(), "state folder") {
 		t.Errorf("read of the state dir = %v, want it refused", err)
 	}
-	if _, err := r.WriteFile(context.Background(), json.RawMessage(`{"path":".quecto-harness/allowlist.json","content":"{}"}`)); err == nil {
+	if _, err := r.WriteFile(context.Background(), json.RawMessage(`{"path":".ronto/allowlist.json","content":"{}"}`)); err == nil {
 		t.Error("a write into the state dir was allowed")
 	}
 }

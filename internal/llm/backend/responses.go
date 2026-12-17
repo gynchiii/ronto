@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 // responsesBackend speaks the OpenAI responses endpoint. It lists models the

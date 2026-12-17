@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/mcp"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/mcp"
 )
 
 // mcpServerJSON is one server as the settings dialog draws it: the record as

@@ -84,12 +84,10 @@ left unknown rather than filled in with a plausible value.
 
 A new dependency is close to a no. Part of the point is that there is very little
 here to patch. A dependency has to do something the standard library genuinely
-cannot. The frontend list is Svelte, Vite, Tailwind, one font package and one icon
-package; adding to it is the same conversation.
+cannot.
 
-The backend has one module, `go-udiff`, and reaching two is that conversation again.
-The standard library exports no diff, a line diff that is wrong at the edges is worse
-than none, and this one is a port of the diff the Go tools use with nothing under it.
+The binary has two direct modules: `go-udiff` for line diffs and `golang.org/x/term`
+for raw terminal control. Adding a third is the same conversation.
 
 ## Tests
 
@@ -111,17 +109,9 @@ gofmt -l . && go vet ./... && go test -race ./...
 ## Build
 
 ```sh
-make web     # npm ci, vite build into internal/web/dist
-make build   # web first, then the binary that embeds it
-make test
+make build   # static CGO_ENABLED=0 binary ./ronto
+make check   # gofmt, go vet and go test -race ./...
 ```
-
-The UI is embedded with `go:embed`, which resolves at compile time. After editing
-anything under `web/` you must rebuild it before the binary, or you get a successful
-build serving the previous UI with no warning. `make build` does both in order.
-
-Backend-only work needs no Node. A checkout without a built UI compiles and runs; `/`
-returns a page saying the UI is not built.
 
 ## Style
 
@@ -133,4 +123,4 @@ guess. Treat a missing field as missing rather than as a zero value, and never l
 one malformed response take down more than the request it arrived on.
 
 Nothing is written into a project folder. Configuration, the allowlist and sessions
-live under `~/.quecto-harness`.
+live under `~/.ronto`.

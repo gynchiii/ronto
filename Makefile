@@ -1,4 +1,4 @@
-BINARY  := quecto-harness
+BINARY  := ronto
 VERSION ?= 0.1.0
 COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -9,22 +9,12 @@ LDFLAGS := -s -w \
 	-X main.commit=$(COMMIT) \
 	-X main.date=$(DATE)
 
-.PHONY: all web build test fmt vet check clean run desktop
+.PHONY: all build test fmt vet check clean run
 
 all: build
 
-# The UI is embedded at compile time, so it is rebuilt before the binary. The
-# build empties dist, and the tracked .gitkeep is put back after it.
-web:
-	cd web && npm ci && npm run build
-	touch internal/web/dist/.gitkeep
-
-build: web
-	CGO_ENABLED=0 go build $(BUILDFLAGS) -ldflags '$(LDFLAGS)' -o $(BINARY) ./cmd/quecto-harness
-
-# Backend-only work needs no Node; the binary then serves the fallback page.
-backend:
-	CGO_ENABLED=0 go build $(BUILDFLAGS) -ldflags '$(LDFLAGS)' -o $(BINARY) ./cmd/quecto-harness
+build:
+	CGO_ENABLED=0 go build $(BUILDFLAGS) -ldflags '$(LDFLAGS)' -o $(BINARY) ./cmd/ronto
 
 test:
 	go test -race ./...
@@ -37,15 +27,8 @@ vet:
 
 check: fmt vet test
 
-run: backend
+run: build
 	./$(BINARY)
-
-# The desktop app bundles the binary built for this machine's architecture.
-desktop: build
-	mkdir -p desktop/bin
-	cp $(BINARY) desktop/bin/$(BINARY)
-	cd desktop && npm ci && npm run dist
 
 clean:
 	rm -f $(BINARY)
-	rm -rf desktop/dist desktop/bin

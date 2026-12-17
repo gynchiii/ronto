@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/routines"
-	"github.com/jesdga95/quecto-harness/internal/store"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/routines"
+	"github.com/gynchiii/ronto/internal/store"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // SetRoutines gives the schedule tool somewhere to save.

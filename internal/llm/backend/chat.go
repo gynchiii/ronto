@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 func init() {

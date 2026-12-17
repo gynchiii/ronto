@@ -100,7 +100,7 @@ func makeTheme(name, desc string, c map[string]string) Theme {
 }
 
 var builtinThemes = []Theme{
-	makeTheme("quecto", "Official Quecto dark slate, brand teal and operator gold", map[string]string{
+	makeTheme("ronto", "Default Ronto dark slate, teal and gold", map[string]string{
 		"edge": "#2dd4bf", "teal": "#0d9488", "vivid": "#5eead4",
 		"mid": "#14b8a6", "muted": "#2e3b50", "warn": "#fcd34d",
 		"red": "#f87171", "ok": "#48b878", "accent": "#2dd4bf",
@@ -175,7 +175,7 @@ var builtinThemes = []Theme{
 }
 
 // themes is the active theme list, starting with built-ins and extended by
-// any custom JSON files discovered in ~/.quecto-harness/themes.
+// any custom JSON files discovered in ~/.ronto/themes.
 var themes = append([]Theme(nil), builtinThemes...)
 
 func themeByName(name string) Theme {
@@ -188,7 +188,7 @@ func themeByName(name string) Theme {
 }
 
 // themeFileJSON is the community-editable JSON format stored under
-// ~/.quecto-harness/themes/<name>.json. Missing fields inherit from basalt.
+// ~/.ronto/themes/<name>.json. Missing fields inherit from basalt.
 type themeFileJSON struct {
 	Name     string `json:"name"`
 	Desc     string `json:"description,omitempty"`
@@ -327,9 +327,9 @@ func exportThemeTemplate(dir string, th Theme) (string, error) {
 	return path, nil
 }
 
-// quectoLogoPixels is the 16x14 pixel grid of the official Quecto { } squircle
+// rontoLogoPixels is the 16x14 pixel grid of the Ronto { } squircle
 // icon rendered with half-block cells (2 vertical pixels per terminal row).
-var quectoLogoPixels = []string{
+var rontoLogoPixels = []string{
 	"..LLLLLLLLLLLL..",
 	".LTTTTTTTTTTTTL.",
 	"TTTTHHHTTHHHTTTT",
@@ -346,21 +346,21 @@ var quectoLogoPixels = []string{
 	"..DDDDDDDDDDDD..",
 }
 
-// renderQuectoLogo paints the official { } squircle emblem using Unicode
+// renderRontoLogo paints the { } squircle emblem using Unicode
 // upper half-blocks so each terminal row holds two vertical pixels.
-func renderQuectoLogo(th Theme) []string {
+func renderRontoLogo(th Theme) []string {
 	pageHex := "#0b1120"
 	if th.Raw != nil && th.Raw["page"] != "" {
 		pageHex = th.Raw["page"]
 	}
-	// Use the authentic brand teal & gold palette on the default quecto theme,
+	// Use the default teal & gold palette on the default ronto theme,
 	// and adapt harmoniously to each theme's accents elsewhere.
 	plate := "#0d9488"
 	plateHi := "#17bba9"
 	plateLo := "#0b7268"
 	brace := "#fcd34d"
 	braceHi := "#fee9a0"
-	if th.Name != "quecto" && th.Raw != nil {
+	if th.Name != "ronto" && th.Raw != nil {
 		if v := th.Raw["bg_select"]; v != "" {
 			plate = v
 		}
@@ -393,10 +393,10 @@ func renderQuectoLogo(th Theme) []string {
 			return hexFG(pageHex), th.Page
 		}
 	}
-	rows := make([]string, 0, len(quectoLogoPixels)/2)
-	for y := 0; y+1 < len(quectoLogoPixels); y += 2 {
-		top := quectoLogoPixels[y]
-		bot := quectoLogoPixels[y+1]
+	rows := make([]string, 0, len(rontoLogoPixels)/2)
+	for y := 0; y+1 < len(rontoLogoPixels); y += 2 {
+		top := rontoLogoPixels[y]
+		bot := rontoLogoPixels[y+1]
 		var b strings.Builder
 		for x := 0; x < len(top) && x < len(bot); x++ {
 			if top[x] == '.' && bot[x] == '.' {
@@ -413,8 +413,8 @@ func renderQuectoLogo(th Theme) []string {
 	return rows
 }
 
-// loadBanner reads a custom ASCII art banner from ~/.quecto-harness/tui-banner.txt
-// when present. Empty return tells heroBlock to render the official { } emblem.
+// loadBanner reads a custom ASCII art banner from ~/.ronto/tui-banner.txt
+// when present. Empty return tells heroBlock to render the default { } emblem.
 func loadBanner(home string) []string {
 	if home == "" {
 		return nil

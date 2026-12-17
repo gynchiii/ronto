@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	. "github.com/jesdga95/quecto-harness/internal/llm"
+	. "github.com/gynchiii/ronto/internal/llm"
 )
 
 // fixtureServer answers the three read-only endpoints from the captures and

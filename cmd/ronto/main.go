@@ -1,5 +1,5 @@
-// Command quecto-harness serves a local coding agent that talks to a model
-// server you host. It is one binary with the web UI compiled in.
+// Command ronto runs a terminal-first local coding agent backed by a model
+// server you host.
 package main
 
 import (
@@ -24,19 +24,19 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/agent"
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/agent"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
 	// Each protocol registers itself with llm when this package loads.
-	_ "github.com/jesdga95/quecto-harness/internal/llm/backend"
-	"github.com/jesdga95/quecto-harness/internal/mcp"
-	"github.com/jesdga95/quecto-harness/internal/perms"
-	"github.com/jesdga95/quecto-harness/internal/routines"
-	"github.com/jesdga95/quecto-harness/internal/search"
-	"github.com/jesdga95/quecto-harness/internal/server"
-	"github.com/jesdga95/quecto-harness/internal/service"
-	"github.com/jesdga95/quecto-harness/internal/store"
-	"github.com/jesdga95/quecto-harness/internal/tui"
+	_ "github.com/gynchiii/ronto/internal/llm/backend"
+	"github.com/gynchiii/ronto/internal/mcp"
+	"github.com/gynchiii/ronto/internal/perms"
+	"github.com/gynchiii/ronto/internal/routines"
+	"github.com/gynchiii/ronto/internal/search"
+	"github.com/gynchiii/ronto/internal/server"
+	"github.com/gynchiii/ronto/internal/service"
+	"github.com/gynchiii/ronto/internal/store"
+	"github.com/gynchiii/ronto/internal/tui"
 )
 
 // version, commit and date are set with -ldflags at build time.
@@ -46,63 +46,43 @@ var (
 	date    = "unknown"
 )
 
-// aliasArgv makes the quecto name open the TUI. The folder argument comes
-// through untouched and names the project to work in.
-func aliasArgv(argv []string, name string) []string {
-	if name != "quecto" {
-		return argv
-	}
-	out := append([]string{"tui"}, argv...)
-	for _, a := range argv {
-		if !strings.HasPrefix(a, "-") {
-			return out
-		}
-	}
-	return append(out, ".") // bare quecto works in the folder it was run in
-}
-
 func main() {
 	log.SetFlags(log.LstdFlags)
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "Quecto-harness: "+err.Error())
+		fmt.Fprintln(os.Stderr, "Ronto: "+err.Error())
 		os.Exit(1)
 	}
 }
 
 func run(argv []string) error {
-	argv = aliasArgv(argv, filepath.Base(os.Args[0]))
 	if len(argv) > 0 && !strings.HasPrefix(argv[0], "-") {
 		switch argv[0] {
 		case "version":
-			fmt.Printf("quecto-harness %s (%s, built %s, %s)\n", version, commit, date, runtime.Version())
+			fmt.Printf("ronto %s (%s, built %s, %s)\n", version, commit, date, runtime.Version())
 			return nil
-		case "open":
-			return openSaved(argv[1:])
-		case "tui":
-			return tuiCmd(argv[1:])
+		case "serve":
+			return serve(argv[1:])
 		case "service":
 			return serviceCmd(argv[1:])
-		default:
-			return fmt.Errorf("No command %q: try serve, open, tui, service or version", argv[0])
+		case "tui":
+			return tuiCmd(argv[1:])
 		}
 	}
-	return serve(argv)
+	return tuiCmd(argv)
 }
 
-type flags struct {
+type serveFlags struct {
 	listen string
-	noOpen bool
 	home   string
 }
 
-func parseFlags(name string, argv []string) (flags, error) {
-	var f flags
+func parseServeFlags(name string, argv []string) (serveFlags, error) {
+	var f serveFlags
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.StringVar(&f.listen, "listen", "", "Host:port to bind, overriding config.json for this process")
-	fs.BoolVar(&f.noOpen, "no-open", false, "Do not open a browser after binding")
-	fs.StringVar(&f.home, "home", os.Getenv("QUECTO_HARNESS_HOME"), "State directory, default ~/.quecto-harness")
+	fs.StringVar(&f.home, "home", os.Getenv("RONTO_HOME"), "State directory, default ~/.ronto")
 	fs.Usage = func() {
-		fmt.Fprint(fs.Output(), usage)
+		fmt.Fprintf(fs.Output(), "Usage: %s [flags]\n\nFlags:\n", name)
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(argv); err != nil {
@@ -111,16 +91,15 @@ func parseFlags(name string, argv []string) (flags, error) {
 	return f, nil
 }
 
-const usage = `quecto-harness: A local coding agent that talks to a model server you host.
+const usage = `ronto: A terminal-first local coding agent that talks to a model server you host.
 
 Usage:
-  quecto-harness [flags]                  Serve
-  quecto-harness open                     Open the browser at the saved URL
-  quecto-harness tui [flags]              Operate the running harness in this terminal
-  quecto-harness service install [flags]  Write and load the OS unit
-  quecto-harness service uninstall        Unload and remove the OS unit
-  quecto-harness service status           Report unit presence, run state, URL
-  quecto-harness version                  Print version, commit, Go version
+  ronto [flags] [folder]             Open the TUI (default folder: current directory)
+  ronto serve [flags]                Run the local daemon in the foreground
+  ronto service install [flags]      Write and load the OS unit
+  ronto service uninstall            Unload and remove the OS unit
+  ronto service status               Report unit presence, run state, URL
+  ronto version                      Print version, commit, Go version
 
 Flags:
 `
@@ -133,7 +112,7 @@ func paths(home string) (config.Paths, error) {
 }
 
 func serve(argv []string) error {
-	f, err := parseFlags("quecto-harness", argv)
+	f, err := parseServeFlags("ronto serve", argv)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -228,11 +207,6 @@ func serve(argv []string) error {
 		return err
 	}
 	fmt.Println(url)
-	if !f.noOpen {
-		if err := OpenBrowser(url); err != nil {
-			fmt.Fprintln(os.Stderr, err.Error())
-		}
-	}
 
 	httpSrv := &http.Server{Handler: srv.Handler()}
 	errc := make(chan error, 1)
@@ -259,8 +233,8 @@ func serve(argv []string) error {
 	return nil
 }
 
-// loadToken reuses the token on disk so a tab left open across a restart keeps
-// working. Deleting the file is the only way to rotate it.
+// loadToken reuses the token on disk so clients survive a daemon restart.
+// Deleting the file is the only way to rotate it.
 func loadToken(path string) (string, error) {
 	if raw, err := os.ReadFile(path); err == nil {
 		if t := strings.TrimSpace(string(raw)); t != "" {
@@ -290,7 +264,7 @@ func isLoopback(listen string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// displayHost turns a wildcard bind into an address a browser can open.
+// displayHost turns a wildcard bind into a concrete loopback address.
 func displayHost(listen string) string {
 	host, port, err := net.SplitHostPort(listen)
 	if err != nil {
@@ -302,33 +276,14 @@ func displayHost(listen string) string {
 	return net.JoinHostPort(host, port)
 }
 
-// OpenBrowser starts the platform opener and never waits on it.
-func OpenBrowser(url string) error {
-	name := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		name = "open"
-	}
-	cmd := exec.Command(name, url)
-	devnull, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
-	if err == nil {
-		cmd.Stdout, cmd.Stderr = devnull, devnull
-	}
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("Open a browser: %s not found: visit %s yourself", name, url)
-	}
-	go cmd.Wait()
-	return nil
-}
-
-// tuiCmd operates a harness already listening on this machine. It reads the
-// saved URL for the address and the state token for the bearer header.
+// tuiCmd connects the terminal UI to a running daemon, starting one in the
+// background when none is listening.
 func tuiCmd(argv []string) error {
-	fs := flag.NewFlagSet("quecto-harness tui", flag.ContinueOnError)
-	home := fs.String("home", os.Getenv("QUECTO_HARNESS_HOME"), "State directory, default ~/.quecto-harness")
+	fs := flag.NewFlagSet("ronto", flag.ContinueOnError)
+	home := fs.String("home", os.Getenv("RONTO_HOME"), "State directory, default ~/.ronto")
 	session := fs.String("session", "", "Session id to open, default the newest")
 	fs.Usage = func() {
-		fmt.Fprint(fs.Output(), "Usage: quecto-harness tui [--home dir] [--session id] [folder]\n\n")
-		fmt.Fprint(fs.Output(), "The optional folder is the project to work in and defaults to the first one.\n\n")
+		fmt.Fprint(fs.Output(), usage)
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(argv); err != nil {
@@ -337,34 +292,30 @@ func tuiCmd(argv []string) error {
 		}
 		return err
 	}
-	var p config.Paths
-	if *home != "" {
-		p = config.DiscoverPathsIn(*home)
-	} else {
-		var err error
-		if p, err = config.DiscoverPaths(); err != nil {
-			return err
-		}
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	base, token, err := ensureHarnessRunning(ctx, p)
+	p, err := paths(*home)
 	if err != nil {
 		return err
 	}
-	var project string
-	if dir := fs.Arg(0); dir != "" {
-		abs, err := filepath.Abs(dir)
-		if err != nil {
-			return fmt.Errorf("Read the folder %s: %w", dir, err)
-		}
-		if real, err := filepath.EvalSymlinks(abs); err == nil {
-			abs = real
-		}
-		project, err = addProject(ctx, base, token, abs)
-		if err != nil {
-			return err
-		}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	base, token, err := ensureDaemonRunning(ctx, p)
+	if err != nil {
+		return err
+	}
+	dir := fs.Arg(0)
+	if dir == "" {
+		dir = "."
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return fmt.Errorf("Read the folder %s: %w", dir, err)
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		abs = real
+	}
+	project, err := addProject(ctx, base, token, abs)
+	if err != nil {
+		return err
 	}
 	return tui.Run(ctx, tui.Options{
 		Base:      base,
@@ -375,9 +326,9 @@ func tuiCmd(argv []string) error {
 	})
 }
 
-// readRunningHarness returns the saved base URL and token when a harness server
-// is currently listening at that address.
-func readRunningHarness(p config.Paths) (base, token string, ok bool) {
+// readRunningDaemon returns the saved base URL and token when a daemon is
+// currently listening at that address.
+func readRunningDaemon(p config.Paths) (base, token string, ok bool) {
 	rawURL, err := os.ReadFile(p.URL)
 	if err != nil {
 		return "", "", false
@@ -409,23 +360,21 @@ func probeHost(host string) bool {
 	return true
 }
 
-// daemonCommand builds the background server invocation. Args[0] is always
-// "quecto-harness" so launching from a "quecto" symlink never loops into tui.
+// daemonCommand builds the background server invocation.
 func daemonCommand(exe, home string) *exec.Cmd {
-	args := []string{"--no-open"}
+	args := []string{"serve"}
 	if home != "" {
 		args = append(args, "--home", home)
 	}
 	cmd := exec.Command(exe, args...)
-	cmd.Args[0] = "quecto-harness"
 	detachProc(cmd)
 	return cmd
 }
 
-// ensureHarnessRunning connects to an existing harness or starts one in the
+// ensureDaemonRunning connects to an existing daemon or starts one in the
 // background when none is listening (including after a stale url file).
-func ensureHarnessRunning(ctx context.Context, p config.Paths) (string, string, error) {
-	if base, tok, ok := readRunningHarness(p); ok {
+func ensureDaemonRunning(ctx context.Context, p config.Paths) (string, string, error) {
+	if base, tok, ok := readRunningDaemon(p); ok {
 		return base, tok, nil
 	}
 	// Remove a stale URL file from an earlier unclean shutdown before spawning
@@ -436,24 +385,24 @@ func ensureHarnessRunning(ctx context.Context, p config.Paths) (string, string, 
 	}
 	exe, err := os.Executable()
 	if err != nil {
-		return "", "", fmt.Errorf("Locate the quecto-harness binary: %w", err)
+		return "", "", fmt.Errorf("Locate the ronto binary: %w", err)
 	}
 	if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
 	}
 	cmd := daemonCommand(exe, p.Home)
-	outLog, err := os.OpenFile(filepath.Join(p.Log, "harness.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	outLog, err := os.OpenFile(filepath.Join(p.Log, "daemon.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err == nil {
 		defer outLog.Close()
 		cmd.Stdout = outLog
 	}
-	errLog, err := os.OpenFile(filepath.Join(p.Log, "harness.err"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	errLog, err := os.OpenFile(filepath.Join(p.Log, "daemon.err"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err == nil {
 		defer errLog.Close()
 		cmd.Stderr = errLog
 	}
 	if err := cmd.Start(); err != nil {
-		return "", "", fmt.Errorf("Start the harness in the background: %w", err)
+		return "", "", fmt.Errorf("Start the daemon in the background: %w", err)
 	}
 	_ = cmd.Process.Release()
 
@@ -462,12 +411,12 @@ func ensureHarnessRunning(ctx context.Context, p config.Paths) (string, string, 
 		if ctx.Err() != nil {
 			return "", "", ctx.Err()
 		}
-		if base, tok, ok := readRunningHarness(p); ok {
+		if base, tok, ok := readRunningDaemon(p); ok {
 			return base, tok, nil
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return "", "", fmt.Errorf("Started the harness in the background, but it did not answer in time: check %s/harness.err", p.Log)
+	return "", "", fmt.Errorf("Started the daemon in the background, but it did not answer in time: check %s/daemon.err", p.Log)
 }
 
 // addProject puts a folder on the project list and reports the path the server
@@ -508,28 +457,12 @@ func addProject(ctx context.Context, base, token, dir string) (string, error) {
 	return dir, nil
 }
 
-func openSaved(argv []string) error {
-	f, err := parseFlags("quecto-harness open", argv)
-	if err != nil {
-		return err
-	}
-	p, err := paths(f.home)
-	if err != nil {
-		return err
-	}
-	raw, err := os.ReadFile(p.URL)
-	if err != nil {
-		return fmt.Errorf("No saved URL at %s: start quecto-harness first, or check service status", p.URL)
-	}
-	return OpenBrowser(strings.TrimSpace(string(raw)))
-}
-
 func serviceCmd(argv []string) error {
 	if len(argv) == 0 {
 		return errors.New("Service needs a subcommand: install, uninstall or status")
 	}
 	sub, rest := argv[0], argv[1:]
-	f, err := parseFlags("quecto-harness service "+sub, rest)
+	f, err := parseServeFlags("ronto service "+sub, rest)
 	if err != nil {
 		return err
 	}
@@ -555,12 +488,12 @@ func serviceCmd(argv []string) error {
 		deadline := time.Now().Add(5 * time.Second)
 		for time.Now().Before(deadline) {
 			if raw, err := os.ReadFile(p.URL); err == nil {
-				fmt.Printf("Installed and running, open %s\n", strings.TrimSpace(string(raw)))
+				fmt.Printf("Installed and running at %s\n", strings.TrimSpace(string(raw)))
 				return nil
 			}
 			time.Sleep(200 * time.Millisecond)
 		}
-		fmt.Printf("Installed, but no URL appeared: check %s/harness.err\n", p.Log)
+		fmt.Printf("Installed, but no URL appeared: check %s/daemon.err\n", p.Log)
 		return nil
 	case "uninstall":
 		if err := service.Uninstall(p.Home); err != nil {
@@ -587,7 +520,7 @@ func serviceCmd(argv []string) error {
 		fmt.Printf("State     %s\n", state)
 		fmt.Printf("URL       %s\n", st.URL)
 		fmt.Printf("Token     %s (delete to rotate)\n", p.Token)
-		fmt.Printf("Logs      %s/harness.log\n", p.Log)
+		fmt.Printf("Logs      %s/daemon.log\n", p.Log)
 		switch {
 		case st.Running:
 			os.Exit(0)

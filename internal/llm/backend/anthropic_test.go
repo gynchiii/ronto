@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	. "github.com/jesdga95/quecto-harness/internal/llm"
+	. "github.com/gynchiii/ronto/internal/llm"
 )
 
 // anthropicServer answers from captures of the real API: a model list in two

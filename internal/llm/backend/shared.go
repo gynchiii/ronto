@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 // deref reads a pointer field that may be absent. Absent is the zero value,

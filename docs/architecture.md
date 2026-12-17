@@ -1,6 +1,6 @@
-# Quecto harness: architecture summary
+# Ronto: architecture summary
 
-Executive overview of the full implementation spec. Each section gives a chapter's shape,
+Executive overview of the implementation spec. Each section gives a chapter's shape,
 its key decisions, and its invariants. Type signatures, wire bodies and full tables are
 omitted; the complete spec is in git history.
 
@@ -10,14 +10,12 @@ omitted; the complete spec is in git history.
 
 ## 1. Overview and process model
 
-A single static Go binary (`CGO_ENABLED=0`) with the Svelte build embedded via
-`go:embed` in `internal/web`. Subcommands: `open`, `tui`,
-`service install|uninstall|status` and `version`. Symlinked as `quecto`, the binary
-rewrites its invocation to `tui` (defaulting to `.` when no folder is passed). A bare
-`quecto-harness` invocation serves; there is no
-`serve` subcommand, though the error on an unknown one names it.
+A single static Go binary (`CGO_ENABLED=0`) built for the terminal. A bare `ronto`
+invocation (or `ronto <folder>`) opens the TUI and starts the local HTTP/SSE daemon in
+the background when none is listening. Subcommands: `serve`, `tui`,
+`service install|uninstall|status` and `version`.
 
-**Startup**
+**Startup (`ronto serve`)**
 
 - Resolve paths and directories (`0700`); open `config.json` and `allowlist.json`. A
   first run writes both with defaults.
@@ -28,18 +26,18 @@ rewrites its invocation to `tui` (defaulting to `.` when no folder is passed). A
 - Bind the port **before printing anything**, so a port conflict emits no URL.
 - Start the engine, permission broker, server and SSE hub; probe the active agent in a
   goroutine (`mode: unknown` until it answers, retried after 15 s).
-- Write and print the URL file, then open a browser.
+- Write and print the URL file for local TUI clients.
 
 **Shutdown** (SIGINT / SIGTERM): cancel the root context → release pending decisions →
 wait up to 3 s for turns → shut the server down over 5 s → remove the URL file → exit 0.
 A second signal exits 130 immediately. Shell commands are killed by process group and
 SIGKILLed after 2 s.
 
-Because the token outlives the process, an open browser tab survives a supervisor restart.
+Because the token outlives the process, TUI clients survive a daemon restart.
 
 ## 2. Package map
 
-`cmd` fans out to thirteen packages with no import cycles. The boundaries exist so that each
+`cmd/ronto` fans out to twelve packages with no import cycles. The boundaries exist so that each
 concern is testable in isolation:
 
 | package  | responsibility                                                    |
@@ -55,13 +53,12 @@ concern is testable in isolation:
 | `diff`   | line hunks from two versions of a file, on `go-udiff`             |
 | `server` | the HTTP and SSE transport                                        |
 | `prompts`| embedded markdown; a missing file fails the build                 |
-| `web`    | `go:embed all:dist` and the fallback page                         |
 | `tui`    | raw-terminal client speaking `/api/*` and SSE with zero UI deps   |
 | `service`| renders units as a pure function of paths, testable on any OS     |
 
 ## 3. internal/config
 
-Paths live under `~/.quecto-harness` (overridable with `$QUECTO_HARNESS_HOME`):
+Paths live under `~/.ronto` (overridable with `$RONTO_HOME`):
 `config.json`, `allowlist.json`, `mcp.json`, `mcp/`, `memory.md`, `AGENTS.md` (optional
 global rules loaded ahead of a project's own `AGENTS.md`), `themes/` (optional custom TUI
 JSON themes), `tui-theme`, `tui-banner.txt`, `sessions/`, `files/`, `uploads/`, `log/`,
@@ -502,7 +499,7 @@ project directories or the session store.
   directly above the composer; centered modals render over a dimmed backdrop with a
   2-column drop shadow and cover sessions, models, effort, permissions, allowlist,
   toolsets, settings, Git diff, context breakdown, processes, memory, projects, themes
-  (with live preview and `~/.quecto-harness/themes/*.json` loading) and full CRUD plus
+  (with live preview and `~/.ronto/themes/*.json` loading) and full CRUD plus
   live probing for agents and MCP servers.
 
 ## 14. Testing

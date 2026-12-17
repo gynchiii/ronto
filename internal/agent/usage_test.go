@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // A turn can lose one call to a stop and lose another to a failure whose

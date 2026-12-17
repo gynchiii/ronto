@@ -163,7 +163,7 @@ func readClipboardImage(ctx context.Context) (string, []byte, bool) {
 }
 
 func readWindowsClipboardImage(ctx context.Context) (string, []byte, bool) {
-	tmp, err := os.CreateTemp("", "quecto-clip-*.png")
+	tmp, err := os.CreateTemp("", "ronto-clip-*.png")
 	if err != nil {
 		return "", nil, false
 	}
@@ -192,7 +192,7 @@ func readMacClipboardImage(ctx context.Context) (string, []byte, bool) {
 			return "clipboard.png", data, true
 		}
 	}
-	tmp, err := os.CreateTemp("", "quecto-clip-*")
+	tmp, err := os.CreateTemp("", "ronto-clip-*")
 	if err != nil {
 		return "", nil, false
 	}

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // maxOptions bounds a question. Past four answers the card stops being a

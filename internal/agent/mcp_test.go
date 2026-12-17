@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/mcp"
-	"github.com/jesdga95/quecto-harness/internal/perms"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/mcp"
+	"github.com/gynchiii/ronto/internal/perms"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // TestMCPHelperProcess is a one-tool MCP server run as a child process. It

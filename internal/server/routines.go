@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/jesdga95/quecto-harness/internal/agent"
-	"github.com/jesdga95/quecto-harness/internal/routines"
+	"github.com/gynchiii/ronto/internal/agent"
+	"github.com/gynchiii/ronto/internal/routines"
 )
 
 // SetRoutines turns the routine routes on.

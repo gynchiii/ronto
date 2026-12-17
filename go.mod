@@ -1,4 +1,4 @@
-module github.com/jesdga95/quecto-harness
+module github.com/gynchiii/ronto
 
 go 1.24
 

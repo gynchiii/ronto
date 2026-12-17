@@ -3,10 +3,10 @@ package agent
 import (
 	"fmt"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/prompts"
-	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/prompts"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // Bounds on carrying on with an approved plan. A turn is sent back at most

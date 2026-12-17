@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/mcp"
+	"github.com/gynchiii/ronto/internal/mcp"
 )
 
 // MCPCaller runs one tool on one MCP server for a project.

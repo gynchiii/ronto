@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 // The OpenAI chat completions wire format, which llama.cpp, Basalt and any

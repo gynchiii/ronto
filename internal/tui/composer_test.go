@@ -166,10 +166,10 @@ func TestComposerMouseDragSelectionIgnoresBorderAndReplacesText(t *testing.T) {
 		t.Fatal("terminal cursor stayed visible while selection was active")
 	}
 
-	// Typing replaces the selected word "world" with "quecto".
-	a.insertText("quecto")
-	if a.input != "hello quecto today" {
-		t.Fatalf("typing over selection gave %q, want %q", a.input, "hello quecto today")
+	// Typing replaces the selected word "world" with "ronto".
+	a.insertText("ronto")
+	if a.input != "hello ronto today" {
+		t.Fatalf("typing over selection gave %q, want %q", a.input, "hello ronto today")
 	}
 }
 

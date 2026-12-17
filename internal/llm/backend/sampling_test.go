@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 // Each protocol sends exactly the sampling fields it lists, which is what the

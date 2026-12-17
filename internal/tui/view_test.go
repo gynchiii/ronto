@@ -161,8 +161,8 @@ func TestSpanPaintsTheWholeWidth(t *testing.T) {
 }
 
 func TestThemeFallbackAndCustomJSONTheme(t *testing.T) {
-	if themeByName("nope").Name != "quecto" {
-		t.Fatal("an unknown theme does not fall back to quecto")
+	if themeByName("nope").Name != "ronto" {
+		t.Fatal("an unknown theme does not fall back to ronto")
 	}
 	dir := t.TempDir()
 	path, err := exportThemeTemplate(dir, themes[1])
@@ -261,8 +261,8 @@ func TestEmptyFrameShowsHeroAndFooterHints(t *testing.T) {
 		t.Fatalf("hints are not one row above the edge: %q", strip(rows[len(rows)-2]))
 	}
 	full := strip(b.String())
-	if !strings.Contains(full, "▀") || !strings.Contains(full, "Q U E C T O") || !strings.Contains(full, "HARNESS") {
-		t.Fatalf("empty screen lacks Quecto emblem or wordmark badge")
+	if !strings.Contains(full, "▀") || !strings.Contains(full, "R O N T O") || !strings.Contains(full, "TUI") {
+		t.Fatalf("empty screen lacks Ronto emblem or wordmark badge")
 	}
 }
 

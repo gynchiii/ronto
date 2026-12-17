@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/diff"
+	"github.com/gynchiii/ronto/internal/diff"
 )
 
 // newRepo makes a repository with one commit, isolated from the machine's own

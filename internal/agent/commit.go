@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/prompts"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/prompts"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 // draftTimeout and draftTokens bound the request for a commit message, which

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	. "github.com/jesdga95/quecto-harness/internal/llm"
+	. "github.com/gynchiii/ronto/internal/llm"
 )
 
 // openAIServer answers like a server that speaks the OpenAI API and nothing

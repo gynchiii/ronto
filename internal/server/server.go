@@ -13,21 +13,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/agent"
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/perms"
-	"github.com/jesdga95/quecto-harness/internal/routines"
-	"github.com/jesdga95/quecto-harness/internal/search"
-	"github.com/jesdga95/quecto-harness/internal/store"
-	"github.com/jesdga95/quecto-harness/internal/web"
+	"github.com/gynchiii/ronto/internal/agent"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/perms"
+	"github.com/gynchiii/ronto/internal/routines"
+	"github.com/gynchiii/ronto/internal/search"
+	"github.com/gynchiii/ronto/internal/store"
 )
 
 // cacheTTL is how long the model list and the detect result are reused. A
 // detect that failed is retried sooner.
 const (
 	cacheTTL      = 15 * time.Second
-	cookieName    = "qh"
+	cookieName    = "ronto"
 	cookieMaxAge  = 30 * 24 * 60 * 60
 	pickTimeout   = 120 * time.Second
 	requestBudget = 1 << 20
@@ -49,7 +48,6 @@ type Server struct {
 	token   string
 	listen  string
 	version string
-	ui      http.Handler
 
 	mu     sync.Mutex
 	probes map[string]*probe
@@ -78,7 +76,7 @@ func New(cfg *config.Store, st *store.Sessions, files *store.Files, uploads *sto
 	return &Server{
 		cfg: cfg, store: st, files: files, uploads: uploads, engine: engine, perms: pb,
 		pool: pool, searches: searches, hub: hub,
-		token: token, listen: listen, version: version, ui: web.Handler(),
+		token: token, listen: listen, version: version,
 		probes: map[string]*probe{},
 	}
 }
@@ -180,7 +178,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "No such endpoint: check the path")
 	})
-	mux.HandleFunc("/", s.serveUI)
+	mux.HandleFunc("/", s.serveRoot)
 
 	return recoverPanic(logRequest(s.checkOrigin(s.auth(mux))))
 }
@@ -231,15 +229,15 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 			return
 		}
 		if !s.hostAllowed(r.Host) {
-			writeError(w, http.StatusForbidden, "The Host header names another server: open the URL printed by quecto-harness")
+			writeError(w, http.StatusForbidden, "The Host header names another server: connect through ronto")
 			return
 		}
 		if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-			writeError(w, http.StatusForbidden, "Cross-site requests are refused: open the URL printed by quecto-harness")
+			writeError(w, http.StatusForbidden, "Cross-site requests are refused: connect through ronto")
 			return
 		}
 		if origin := r.Header.Get("Origin"); origin != "" && !s.originAllowed(origin) {
-			writeError(w, http.StatusForbidden, "Cross-site requests are refused: open the URL printed by quecto-harness")
+			writeError(w, http.StatusForbidden, "Cross-site requests are refused: connect through ronto")
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -285,7 +283,7 @@ func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			if !s.authorised(r) {
-				writeError(w, http.StatusUnauthorized, "Not authorized: open the URL printed by quecto-harness")
+				writeError(w, http.StatusUnauthorized, "Not authorized: pass the ronto bearer token")
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -322,20 +320,11 @@ func (s *Server) authorised(r *http.Request) bool {
 	return false
 }
 
-// publicIcons are served without the cookie. Some browsers fetch a tab icon
-// without it, and the icon holds nothing private.
-var publicIcons = map[string]bool{"/favicon.svg": true, "/favicon.png": true, "/favicon.ico": true}
-
-// serveUI hands an unauthenticated visitor an instruction rather than a
-// browser auth dialog, because they typed the address by hand.
-func (s *Server) serveUI(w http.ResponseWriter, r *http.Request) {
-	if !s.authorised(r) && !publicIcons[r.URL.Path] {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Write([]byte("Open the URL printed by quecto-harness, or run quecto-harness open\n"))
-		return
-	}
-	s.ui.ServeHTTP(w, r)
+// serveRoot tells a direct HTTP visitor that ronto runs in the terminal.
+func (s *Server) serveRoot(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write([]byte("Ronto daemon is running.\n\nRun \"ronto\" in a terminal to attach, or use the JSON API at /api/state.\n"))
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

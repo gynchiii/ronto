@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/mcp"
+	"github.com/gynchiii/ronto/internal/mcp"
 )
 
 func TestResolveMCP(t *testing.T) {

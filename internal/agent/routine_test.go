@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/routines"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/routines"
 )
 
 // A routine's run is an ordinary conversation that keeps its permission mode.

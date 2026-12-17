@@ -20,13 +20,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/agent"
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
-	"github.com/jesdga95/quecto-harness/internal/perms"
-	"github.com/jesdga95/quecto-harness/internal/search"
-	"github.com/jesdga95/quecto-harness/internal/store"
-	"github.com/jesdga95/quecto-harness/internal/tools"
+	"github.com/gynchiii/ronto/internal/agent"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
+	"github.com/gynchiii/ronto/internal/perms"
+	"github.com/gynchiii/ronto/internal/search"
+	"github.com/gynchiii/ronto/internal/store"
+	"github.com/gynchiii/ronto/internal/tools"
 )
 
 const testToken = "test-token"
@@ -376,38 +376,16 @@ func TestAuthMissingIs401(t *testing.T) {
 	}
 }
 
-func TestAuthWrongTokenOnRootServesInstructions(t *testing.T) {
+func TestRootServesDaemonStatus(t *testing.T) {
 	f := newFixture(t)
 	req := newRequest("GET", "/", nil)
 	w := httptest.NewRecorder()
 	f.handler.ServeHTTP(w, req)
 	if w.Code != 200 {
-		t.Fatalf("status = %d, want 200 with an instruction", w.Code)
+		t.Fatalf("status = %d, want 200 with a daemon notice", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "quecto-harness open") {
+	if !strings.Contains(w.Body.String(), "Ronto daemon is running") {
 		t.Errorf("body = %q", w.Body.String())
-	}
-}
-
-// A tab icon is served without the cookie, since some browsers fetch it without
-// one. Every other page still answers with the instruction.
-func TestTabIconNeedsNoCookie(t *testing.T) {
-	f := newFixture(t)
-	f.srv.ui = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/svg+xml")
-		w.Write([]byte("<svg/>"))
-	})
-	for _, path := range []string{"/favicon.svg", "/favicon.png", "/favicon.ico"} {
-		w := httptest.NewRecorder()
-		f.handler.ServeHTTP(w, newRequest("GET", path, nil))
-		if w.Body.String() != "<svg/>" {
-			t.Errorf("%s without a cookie = %q, want the icon", path, w.Body.String())
-		}
-	}
-	w := httptest.NewRecorder()
-	f.handler.ServeHTTP(w, newRequest("GET", "/index.html", nil))
-	if !strings.Contains(w.Body.String(), "quecto-harness open") {
-		t.Errorf("/index.html without a cookie = %q, want the instruction", w.Body.String())
 	}
 }
 
@@ -2211,21 +2189,6 @@ func TestNoGUISessionIsNamed(t *testing.T) {
 	}
 	if noGUISession("user cancelled") {
 		t.Error("a cancellation was reported as a missing desktop")
-	}
-}
-
-func TestEmbedFallbackPage(t *testing.T) {
-	f := newFixture(t)
-	req := newRequest("GET", "/", nil)
-	req.Header.Set("Authorization", "Bearer "+testToken)
-	w := httptest.NewRecorder()
-	f.handler.ServeHTTP(w, req)
-	if w.Code != 200 {
-		t.Fatalf("status = %d", w.Code)
-	}
-	body := w.Body.String()
-	if !strings.Contains(body, "<") && !strings.Contains(body, "make web") {
-		t.Errorf("neither the UI nor the fallback page was served: %q", body)
 	}
 }
 

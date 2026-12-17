@@ -1,6 +1,6 @@
 package backend
 
-import "github.com/jesdga95/quecto-harness/internal/llm"
+import "github.com/gynchiii/ronto/internal/llm"
 
 // The names each backend registers under, for the tests that build a client.
 const (

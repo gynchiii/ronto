@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jesdga95/quecto-harness/internal/config"
-	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/gynchiii/ronto/internal/config"
+	"github.com/gynchiii/ronto/internal/llm"
 )
 
 var ErrNotFound = errors.New("No session with that id")
