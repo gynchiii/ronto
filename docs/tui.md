@@ -27,7 +27,7 @@ opens its newest conversation.
 
 ## Interface
 
-- **Empty screen.** Displays the Ronto split-axis `rt` half-block emblem, active agent, model,
+- **Empty screen.** Displays the minimalist Ronto split-axis `rt` emblem, active agent, model,
   version and a centered composer. Custom ASCII art placed in
   `~/.ronto/tui-banner.txt` replaces the default emblem.
 - **Header and footer.** Shows the session title, session count, Git branch and dirty

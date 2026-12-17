@@ -264,7 +264,7 @@ func TestEmptyFrameShowsHeroAndFooterHints(t *testing.T) {
 		t.Fatalf("hints are not one row above the edge: %q", strip(rows[len(rows)-2]))
 	}
 	full := strip(b.String())
-	if !strings.Contains(full, "▀") || !strings.Contains(full, "R O N T O") || !strings.Contains(full, "TUI") {
+	if !strings.Contains(full, "█") || !strings.Contains(full, "R O N T O") || !strings.Contains(full, "HARNESS") {
 		t.Fatalf("empty screen lacks Ronto emblem or wordmark badge")
 	}
 }
