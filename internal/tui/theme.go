@@ -100,7 +100,16 @@ func makeTheme(name, desc string, c map[string]string) Theme {
 }
 
 var builtinThemes = []Theme{
-	makeTheme("ronto", "Default Ronto dark slate, teal and gold", map[string]string{
+	makeTheme("ronto", "Default Ronto obsidian purple, electric violet and subtle mint", map[string]string{
+		"edge": "#9a75f0", "teal": "#6f49cb", "vivid": "#c4abff",
+		"mid": "#845ee0", "muted": "#4a326d", "warn": "#f5c469",
+		"red": "#f26d85", "ok": "#7ff0b5", "accent": "#9a75f0",
+		"text": "#ede9f8", "subtle": "#9686b8",
+		"page": "#0d0618", "bg_code": "#16092b", "bg_think": "#130824",
+		"bg_user": "#220b45", "bg_card": "#1d0b3a", "bg_modal": "#180a30",
+		"bg_select": "#321463",
+	}),
+	makeTheme("quecto", "Tribute to Quecto dark slate, teal and operator gold", map[string]string{
 		"edge": "#2dd4bf", "teal": "#0d9488", "vivid": "#5eead4",
 		"mid": "#14b8a6", "muted": "#2e3b50", "warn": "#fcd34d",
 		"red": "#f87171", "ok": "#48b878", "accent": "#2dd4bf",
@@ -327,54 +336,66 @@ func exportThemeTemplate(dir string, th Theme) (string, error) {
 	return path, nil
 }
 
-// rontoLogoPixels is the 16x14 pixel grid of the Ronto { } squircle
-// icon rendered with half-block cells (2 vertical pixels per terminal row).
+// rontoLogoPixels is the 22x14 pixel grid of the Ronto split-axis "rt" emblem
+// rendered with half-block cells (2 vertical pixels per terminal row).
 var rontoLogoPixels = []string{
-	"..LLLLLLLLLLLL..",
-	".LTTTTTTTTTTTTL.",
-	"TTTTHHHTTHHHTTTT",
-	"TTTHGGTTTTGGHTTT",
-	"TTTGGTTTTTTGGTTT",
-	"TTTGGTTTTTTGGTTT",
-	"TTGGTTTTTTTTGGTT",
-	"TTGGTTTTTTTTGGTT",
-	"TTTGGTTTTTTGGTTT",
-	"TTTGGTTTTTTGGTTT",
-	"TTTGGGTTTTGGGTTT",
-	"TTTTGGGTTGGGTTTT",
-	".DTTTTTTTTTTTTD.",
-	"..DDDDDDDDDDDD..",
+	"..LLLLLLLLLLLLLLLLLL..",
+	".LTTTTTTTTTTTTTTTTTTL.",
+	"TTTTTTTTTTTTTHTHTTTTTT",
+	"TTTHTHHHHTTHHHTHHHTTTT",
+	"TTTGTGGGGTTGGGTGGGTTTT",
+	"TTTGTGTGGTTTTGTGTTTTTT",
+	"TTTGTGTTTTTTTGTGTTTTTT",
+	"TTTTTTTTTTTTTTTTTTTTTT",
+	"TTTGTGTTTTTTTGTGTTTTTT",
+	"TTTGTGTTTTTTTGTGTTTTTT",
+	"TTTGTGTTTTTTTGTGGGTTTT",
+	"TTTGTGTTTTTTTTTGGGTCTT",
+	".DTTTTTTTTTTTTTTTTTTD.",
+	"..DDDDDDDDDDDDDDDDDD..",
 }
 
-// renderRontoLogo paints the { } squircle emblem using Unicode
+// renderRontoLogo paints the split-axis "rt" squircle emblem using Unicode
 // upper half-blocks so each terminal row holds two vertical pixels.
 func renderRontoLogo(th Theme) []string {
-	pageHex := "#0b1120"
+	pageHex := "#0d0618"
 	if th.Raw != nil && th.Raw["page"] != "" {
 		pageHex = th.Raw["page"]
 	}
-	// Use the default teal & gold palette on the default ronto theme,
-	// and adapt harmoniously to each theme's accents elsewhere.
-	plate := "#0d9488"
-	plateHi := "#17bba9"
-	plateLo := "#0b7268"
-	brace := "#fcd34d"
-	braceHi := "#fee9a0"
-	if th.Name != "ronto" && th.Raw != nil {
+	// Use the default deep purple, violet and mint palette on the ronto theme,
+	// keep the classic teal and gold tribute on quecto, and adapt elsewhere.
+	plate := "#220b45"
+	plateHi := "#5c32a8"
+	plateLo := "#15062c"
+	glyph := "#9a75f0"
+	glyphHi := "#c4abff"
+	dot := "#7ff0b5"
+	switch {
+	case th.Name == "quecto":
+		plate = "#0d9488"
+		plateHi = "#17bba9"
+		plateLo = "#0b7268"
+		glyph = "#fcd34d"
+		glyphHi = "#fee9a0"
+		dot = "#5eead4"
+	case th.Name != "ronto" && th.Raw != nil:
 		if v := th.Raw["bg_select"]; v != "" {
 			plate = v
 		}
-		if v := th.Raw["teal"]; v != "" {
+		if v := th.Raw["edge"]; v != "" {
 			plateHi = v
 		}
 		if v := th.Raw["bg_card"]; v != "" {
 			plateLo = v
 		}
-		if v := th.Raw["warn"]; v != "" {
-			brace = v
+		if v := th.Raw["accent"]; v != "" {
+			glyph = v
 		}
 		if v := th.Raw["vivid"]; v != "" {
-			braceHi = v
+			glyphHi = v
+		}
+		if v := th.Raw["ok"]; v != "" {
+			dot = v
 		}
 	}
 	colorFor := func(ch byte) (fg, bg string) {
@@ -386,9 +407,11 @@ func renderRontoLogo(th Theme) []string {
 		case 'D':
 			return hexFG(plateLo), hexBG(plateLo)
 		case 'G':
-			return hexFG(brace), hexBG(brace)
+			return hexFG(glyph), hexBG(glyph)
 		case 'H':
-			return hexFG(braceHi), hexBG(braceHi)
+			return hexFG(glyphHi), hexBG(glyphHi)
+		case 'C':
+			return hexFG(dot), hexBG(dot)
 		default:
 			return hexFG(pageHex), th.Page
 		}
@@ -414,7 +437,7 @@ func renderRontoLogo(th Theme) []string {
 }
 
 // loadBanner reads a custom ASCII art banner from ~/.ronto/tui-banner.txt
-// when present. Empty return tells heroBlock to render the default { } emblem.
+// when present. Empty return tells heroBlock to render the default "rt" emblem.
 func loadBanner(home string) []string {
 	if home == "" {
 		return nil

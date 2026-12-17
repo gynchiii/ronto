@@ -164,6 +164,9 @@ func TestThemeFallbackAndCustomJSONTheme(t *testing.T) {
 	if themeByName("nope").Name != "ronto" {
 		t.Fatal("an unknown theme does not fall back to ronto")
 	}
+	if themeByName("quecto").Name != "quecto" {
+		t.Fatal("quecto tribute theme is missing")
+	}
 	dir := t.TempDir()
 	path, err := exportThemeTemplate(dir, themes[1])
 	if err != nil {

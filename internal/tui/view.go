@@ -317,7 +317,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	return start
 }
 
-// heroBlock draws the centered Ronto { } squircle emblem (or a custom ASCII
+// heroBlock draws the centered Ronto "rt" squircle emblem (or a custom ASCII
 // banner from ~/.ronto/tui-banner.txt), wordmark badge and metadata.
 func heroBlock(m Model, w int, th Theme) []string {
 	var styled []string

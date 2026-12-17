@@ -27,7 +27,7 @@ opens its newest conversation.
 
 ## Interface
 
-- **Empty screen.** Displays the Ronto `{ }` half-block emblem, active agent, model,
+- **Empty screen.** Displays the Ronto split-axis `rt` half-block emblem, active agent, model,
   version and a centered composer. Custom ASCII art placed in
   `~/.ronto/tui-banner.txt` replaces the default emblem.
 - **Header and footer.** Shows the session title, session count, Git branch and dirty
@@ -138,9 +138,9 @@ from the terminal:
 
 ## Themes and customisation
 
-Eight 24-bit TrueColor themes ship built in:
+Nine 24-bit TrueColor themes ship built in:
 
-`ronto` (default), `basalt`, `cyberdeck`, `ghost`, `amber-crt`, `tokyo-night`,
+`ronto` (default), `quecto`, `basalt`, `cyberdeck`, `ghost`, `amber-crt`, `tokyo-night`,
 `synth-slate`, `catppuccin`.
 
 Navigating `/theme` previews each palette live behind the modal. `Enter` writes the
@@ -155,24 +155,24 @@ Run `/theme-export` to generate a complete starting template from the active the
 {
   "name": "custom-ronto",
   "description": "Custom palette",
-  "edge": "#2dd4bf",
-  "teal": "#0d9488",
-  "vivid": "#5eead4",
-  "mid": "#14b8a6",
-  "muted": "#2e3b50",
-  "warn": "#fcd34d",
-  "red": "#f87171",
-  "ok": "#48b878",
-  "accent": "#2dd4bf",
-  "text": "#f1f5f9",
-  "subtle": "#94a3b8",
-  "page": "#0b1120",
-  "bg_code": "#121c22",
-  "bg_think": "#11192b",
-  "bg_user": "#103033",
-  "bg_card": "#172235",
-  "bg_modal": "#141d2e",
-  "bg_select": "#10403c"
+  "edge": "#9a75f0",
+  "teal": "#6f49cb",
+  "vivid": "#c4abff",
+  "mid": "#845ee0",
+  "muted": "#4a326d",
+  "warn": "#f5c469",
+  "red": "#f26d85",
+  "ok": "#7ff0b5",
+  "accent": "#9a75f0",
+  "text": "#ede9f8",
+  "subtle": "#9686b8",
+  "page": "#0d0618",
+  "bg_code": "#16092b",
+  "bg_think": "#130824",
+  "bg_user": "#220b45",
+  "bg_card": "#1d0b3a",
+  "bg_modal": "#180a30",
+  "bg_select": "#321463"
 }
 ```
 
@@ -181,6 +181,6 @@ Any omitted field inherits its default value.
 ### Custom ASCII banner and global rules
 
 - **`~/.ronto/tui-banner.txt`:** plain text or Unicode block art shown on
-  empty sessions in place of the default `{ }` emblem (up to 12 lines).
+  empty sessions in place of the default `rt` emblem (up to 12 lines).
 - **`~/.ronto/AGENTS.md`:** global rules loaded into the system prompt for
   every project ahead of the repository's own `AGENTS.md` (same 256 KB cap).
