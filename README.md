@@ -62,7 +62,7 @@ Nothing is written into a project folder.
   GFM tables, headings, lists and diffs), mouse wheel and drag text selection,
   extended keyboard bindings (`Shift+Enter`, `Ctrl+V` clipboard image paste,
   drag-and-drop files), pinned permission/question docks, interactive queued
-  prompt cards, an inline `/` command menu, 8 built-in TrueColor themes plus
+  prompt cards, an inline `/` command menu, 9 built-in TrueColor themes plus
   custom JSON themes under `~/.ronto/themes/`, and optional custom ASCII art in
   `~/.ronto/tui-banner.txt`. See [`docs/tui.md`](docs/tui.md).
 - **Global and project rules.** `AGENTS.md` at a project's root loads into the
