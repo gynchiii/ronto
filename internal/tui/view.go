@@ -268,7 +268,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 			}
 			barChar := th.Muted + "│" + reset
 			if rowIdx >= thumbTop && rowIdx < thumbBot {
-				barChar = th.Edge + "┃" + reset
+				barChar = th.Ok + "┃" + reset
 			}
 			fmt.Fprintf(&buf, "\x1b[%d;%dH%s%s", frameRow+1, w, th.Page, barChar)
 		}
@@ -518,6 +518,9 @@ func queuedPromptCard(st Steer, idx, total, w, margin int, th Theme) []string {
 // the percentage toward the compaction trigger (100% = compact_at * n_ctx)
 // beside the token count; when unknown it reports measured tokens alone.
 func contextPill(m Model, th Theme, withBar bool) string {
+	if m.Fill <= 0 {
+		return ""
+	}
 	if m.NCtx > 0 {
 		limit := float64(m.NCtx)
 		if m.CompactAt > 0 && m.CompactAt < 1 {
@@ -647,7 +650,7 @@ func patchScrollBadge(box []string, below, w, left int, th Theme) []string {
 	margin := strings.Repeat(" ", left)
 	gap := reset + th.Page + strings.Repeat(" ", left)
 	dashes := max(1, w-2*left-utf8.RuneCountInString(badge))
-	out[0] = th.Page + margin + th.Warn + strings.Repeat("─", dashes) + bold + badge + boldOff + reset + gap
+	out[0] = th.Page + margin + th.BgUser + th.Ok + strings.Repeat("─", dashes) + bold + badge + boldOff + reset + gap
 	return out
 }
 
@@ -1233,7 +1236,7 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		if sb != "" {
 			endCh = sb
 		}
-		return th.Page + margin + bg + toneFor(*m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
+		return th.Page + margin + bg + dashedTone(*m, phase, i, th) + "╎" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
 	}
 
 	title := composerTitle(*m)
@@ -1253,7 +1256,7 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		sb := ""
 		if showBar {
 			if i >= thumbTop && i < thumbBot {
-				sb = th.Edge + "┃" + fgReset
+				sb = th.Ok + "┃" + fgReset
 			} else {
 				sb = th.Muted + "│" + fgReset
 			}
@@ -1314,7 +1317,7 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		}
 	}
 	out = append(out, line(meta, len(rows)+2, ""))
-	out = append(out, th.Page+margin+bg+toneFor(*m, phase, len(rows)+3, th)+strings.Repeat("▔", max(1, w-2*left))+reset+gap)
+	out = append(out, th.Page+margin+bg+renderDashedBottom(*m, phase, len(rows)+3, max(1, w-2*left), th)+reset+gap)
 	return out, row, col, cvis
 }
 
@@ -1400,7 +1403,7 @@ func wave(p int, th Theme) string {
 // slower than WRITING and capped at Mid/Teal instead of Vivid.
 func softWave(p int, th Theme) string {
 	const period = 16
-	x := p % period
+	x := ((p % period) + period) % period
 	if x > period/2 {
 		x = period - x
 	}
@@ -1411,6 +1414,65 @@ func softWave(p int, th Theme) string {
 		return th.Teal
 	}
 	return th.Muted
+}
+
+// dashedTone returns the animated colour for one step along the dashed left and
+// bottom composer borders. Active turns send a crisp travelling highlight that
+// contrasts with the solid top bar's uniform pulse.
+func dashedTone(m Model, phase, step int, th Theme) string {
+	switch m.Status {
+	case "thinking", "running":
+		return dashWave(phase-step, th)
+	case "streaming", "loading", "compacting":
+		return dashWave(phase/2-step, th)
+	case "waiting":
+		return th.Warn
+	}
+	if m.RunningProcs > 0 {
+		return softWave(phase/8-step, th)
+	}
+	return th.Teal
+}
+
+func dashWave(p int, th Theme) string {
+	const period = 14
+	x := ((p % period) + period) % period
+	switch {
+	case x == 0:
+		return th.Ok
+	case x == 1 || x == period-1:
+		return th.Vivid
+	case x == 2 || x == period-2:
+		return th.Edge
+	case x == 3 || x == period-3:
+		return th.Teal
+	}
+	return th.Muted
+}
+
+// renderDashedBottom draws the bottom dashed border. When idle or waiting it
+// renders in one flat tone; during active turns or background shells a pulse
+// travels smoothly from left to right continuing from the left dashed border.
+func renderDashedBottom(m Model, phase, startStep, width int, th Theme) string {
+	animated := m.Status == "thinking" || m.Status == "running" ||
+		m.Status == "streaming" || m.Status == "loading" || m.Status == "compacting" ||
+		((m.Status == "" || m.Status == "idle") && m.RunningProcs > 0)
+	if !animated {
+		return dashedTone(m, phase, startStep, th) + strings.Repeat("╌", width)
+	}
+	const seg = 3
+	var b strings.Builder
+	b.Grow(width * 8)
+	lastCol := ""
+	for i := 0; i < width; i++ {
+		col := dashedTone(m, phase, startStep+i/seg, th)
+		if col != lastCol {
+			b.WriteString(col)
+			lastCol = col
+		}
+		b.WriteString("╌")
+	}
+	return b.String()
 }
 
 // renderTurnFooter formats the completion telemetry line under the final reply
