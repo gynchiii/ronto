@@ -125,7 +125,7 @@ func TestFieldCapsAndShowsScrollbarOnOverflow(t *testing.T) {
 		if strings.HasSuffix(plain, "┃") || strings.HasSuffix(plain, "│") {
 			hasBar = true
 		}
-		body := strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(plain, "┃"), "┃"), "│"))
+		body := strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(plain, "╎"), "┃"), "│"))
 		if body != "" && strings.Trim(body, "a ") == "" {
 			n++
 		}
@@ -442,6 +442,9 @@ func TestContextIndicatorShowsCompactPercentAndLivesInComposerOnly(t *testing.T)
 	if withoutLimit != "29.6K tok" {
 		t.Fatalf("context pill without limit unexpected: %q", withoutLimit)
 	}
+	if empty := contextPill(Model{Fill: 0, NCtx: 100000, CompactAt: 0.8}, th, false); empty != "" {
+		t.Fatalf("zero fill pill = %q, want empty", empty)
+	}
 
 	// Verify header and footer do NOT duplicate the token count; it lives in composer meta row.
 	head := strip(strings.Join(headerBar(m, 100, th), "\n"))
@@ -453,6 +456,32 @@ func TestContextIndicatorShowsCompactPercentAndLivesInComposerOnly(t *testing.T)
 	metaRow := strip(box[len(box)-2])
 	if !strings.Contains(metaRow, "100%  80.0K tok") {
 		t.Fatalf("composer meta row missing right-aligned context meter: %q", metaRow)
+	}
+}
+
+func TestComposerBordersAndScrollBadgeTheme(t *testing.T) {
+	th := themeByName("ronto")
+	m := Model{Status: "thinking"}
+	box, _, _, _ := inputBoxAt(&m, 60, 24, true, "", 0, 5, th, false, 2)
+	if len(box) < 4 {
+		t.Fatalf("box rows = %d", len(box))
+	}
+	if !strings.Contains(strip(box[0]), "───") {
+		t.Fatalf("top border is not solid: %q", strip(box[0]))
+	}
+	if !strings.Contains(strip(box[1]), "╎") {
+		t.Fatalf("left border is not dashed: %q", strip(box[1]))
+	}
+	bot := box[len(box)-1]
+	if !strings.Contains(strip(bot), "╌╌╌") {
+		t.Fatalf("bottom border is not dashed: %q", strip(bot))
+	}
+	if !strings.Contains(bot, th.Ok) || !strings.Contains(bot, th.Muted) {
+		t.Fatalf("active dashed bottom border does not animate with travelling highlight")
+	}
+	patched := patchScrollBadge(box, 12, 60, 2, th)
+	if !strings.Contains(patched[0], th.Ok) || !strings.Contains(strip(patched[0]), "↓ 12 lines") {
+		t.Fatalf("scroll badge lacks theme support colour or count: %q", patched[0])
 	}
 }
 
@@ -607,7 +636,7 @@ func TestToastAlignsWithCenteredComposer(t *testing.T) {
 		if i := strings.Index(plain, "● Saved settings"); i >= 0 {
 			noticeCol = utf8.RuneCountInString(plain[:i])
 		}
-		if i := strings.Index(plain, "┃"); i >= 0 && boxCol < 0 {
+		if i := strings.Index(plain, "╎"); i >= 0 && boxCol < 0 {
 			boxCol = utf8.RuneCountInString(plain[:i])
 		}
 	}
