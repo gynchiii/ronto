@@ -98,7 +98,7 @@ func Run(ctx context.Context, opt Options) error {
 
 	resize, stopResize := watchResize()
 	defer stopResize()
-	anim := time.NewTicker(90 * time.Millisecond)
+	anim := time.NewTicker(50 * time.Millisecond)
 	defer anim.Stop()
 	ageTick := time.NewTicker(30 * time.Second)
 	defer ageTick.Stop()
@@ -113,12 +113,19 @@ func Run(ctx context.Context, opt Options) error {
 		case <-anim.C:
 			a.mu.Lock()
 			s := a.m.Status
-			spin := animatable(s) || a.hasRunningTool() || a.m.RunningProcs > 0
-			if spin {
-				a.phase++
+			procs := a.m.RunningProcs
+			if !a.border.active {
+				a.border.snap(s, procs)
 			}
-			a.mu.Unlock()
+			borderMoved := a.border.step(s, procs)
+			spin := animatable(s) || a.hasRunningTool() || procs > 0
 			if spin {
+				a.animTick++
+				a.phase = a.animTick / 2
+			}
+			redraw := spin || borderMoved
+			a.mu.Unlock()
+			if redraw {
 				a.ping()
 			}
 		case <-resize:
@@ -269,6 +276,8 @@ type app struct {
 	mcpKVKind   string
 
 	phase            int
+	animTick         int
+	border           borderAnim
 	theme            Theme
 	prevTheme        Theme
 	themePath        string
@@ -789,6 +798,11 @@ func (a *app) draw() {
 	}
 	m.ChatSel = a.chatSelLocked()
 	m.PendingAttach = append([]pendingAttach(nil), a.attachments...)
+	if !a.border.active {
+		a.border.snap(a.m.Status, a.m.RunningProcs)
+	}
+	m.Border = a.border
+	phase := a.phase
 	editing, input, cursor := a.editing, a.input, a.cursor
 	var over *overlay
 	var slash *slashMenuState
@@ -829,7 +843,7 @@ func (a *app) draw() {
 	}
 	a.mu.Unlock()
 
-	start := draw(a.out, &m, a.width, a.height, editing, input, cursor, over, slash, drawerRows, a.phase, a.theme)
+	start := draw(a.out, &m, a.width, a.height, editing, input, cursor, over, slash, drawerRows, phase, a.theme)
 	a.mu.Lock()
 	a.m.Scroll = start
 	a.m.HeaderRows = m.HeaderRows
