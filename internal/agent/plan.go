@@ -198,6 +198,29 @@ func trimAll(in []string) []string {
 	return out
 }
 
+const validPlanSectionsHint = "title, goal (includes approach), code, tests, validation, migration, risks, steps, execution, open"
+
+var knownPlanKeys = map[string]bool{
+	"title": true, "goal": true, "code": true, "tests": true,
+	"validation": true, "migration": true, "risks": true, "steps": true,
+	"execution": true, "open": true, "preview": true,
+}
+
+func unknownPlanKeys(raw json.RawMessage) []string {
+	var m map[string]json.RawMessage
+	if json.Unmarshal(raw, &m) != nil {
+		return nil
+	}
+	var bad []string
+	for k := range m {
+		if !knownPlanKeys[k] {
+			bad = append(bad, k)
+		}
+	}
+	slices.Sort(bad)
+	return bad
+}
+
 // writePlan merges sections into the session's draft and publishes it, so
 // the panel follows the plan as it is written.
 func (e *Engine) writePlan(s *Session, raw json.RawMessage) (tools.Result, error) {
@@ -205,6 +228,7 @@ func (e *Engine) writePlan(s *Session, raw json.RawMessage) (tools.Result, error
 	if err != nil {
 		return tools.Result{}, err
 	}
+	unknown := unknownPlanKeys(raw)
 	if patch.Execution != nil {
 		checked, err := checkExecution(*patch.Execution, e.planSlots(s))
 		if err != nil {
@@ -222,9 +246,17 @@ func (e *Engine) writePlan(s *Session, raw json.RawMessage) (tools.Result, error
 
 	e.publish(s.ID, ev("plan_draft", map[string]any{"plan": draft}))
 	if len(wrote) == 0 {
+		if len(unknown) > 0 {
+			return tools.Result{}, fmt.Errorf("write_plan: unknown section(s) %s; valid sections: %s",
+				strings.Join(unknown, ", "), validPlanSectionsHint)
+		}
 		return tools.Result{}, errors.New("write_plan: no section was sent")
 	}
 	out := "wrote " + strings.Join(wrote, ", ")
+	if len(unknown) > 0 {
+		out += fmt.Sprintf(". ignored unknown section(s): %s (valid: %s)",
+			strings.Join(unknown, ", "), validPlanSectionsHint)
+	}
 	if left := missing(draft); len(left) > 0 {
 		out += ". still empty: " + strings.Join(left, ", ")
 	} else {
