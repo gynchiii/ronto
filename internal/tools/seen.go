@@ -42,6 +42,17 @@ func (s *Seen) check(path string, info os.FileInfo) (read, same bool) {
 	return true, st.size == info.Size() && st.mod.Equal(info.ModTime())
 }
 
+// Forget removes path from the seen table so the next edit requires a fresh
+// read, used after /undo restores a file on disk.
+func (s *Seen) Forget(path string) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.files, path)
+}
+
 // noteFile records a file after the tools changed it. A file that cannot be
 // read back is left as it was recorded, which the next check reports.
 func (r *Runner) noteFile(path string) {

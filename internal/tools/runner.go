@@ -46,6 +46,13 @@ type Runner struct {
 	// against. Nil runs the tools with no such check.
 	Seen *Seen
 
+	// BeforeModify is called right before write or edit replaces a file on
+	// disk, receiving the project-relative path and resolved absolute path.
+	BeforeModify func(relPath, absPath string)
+
+	// DisableDiagnostics turns off automatic post-edit syntax checks.
+	DisableDiagnostics bool
+
 	// Hidden is the harness's own state directory, which no tool reaches even
 	// when the project contains it: it holds the token and the allowlist.
 	Hidden string

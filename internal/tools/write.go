@@ -61,6 +61,9 @@ func (r *Runner) WriteFile(ctx context.Context, raw json.RawMessage) (Result, er
 	}
 	// Read before writing, since after the write the old content is gone.
 	before := r.snapshot(path)
+	if r.BeforeModify != nil {
+		r.BeforeModify(r.rel(path), path)
+	}
 
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return Result{}, fmt.Errorf("create the folder for %s: check the permissions on the project", args.Path)
@@ -75,10 +78,20 @@ func (r *Runner) WriteFile(ctx context.Context, raw json.RawMessage) (Result, er
 	if len(args.Content) > 0 && !strings.HasSuffix(args.Content, "\n") {
 		lines++
 	}
+	rel := r.rel(path)
+	out := fmt.Sprintf("%s %s (%d bytes, %d lines)", verb, rel, len(data), lines)
+	meta := lineCounts(before, args.Content)
+	if diag, n := r.checkFileDiagnostics(ctx, rel, path, data); n > 0 {
+		out += "\n" + diag
+		if meta == nil {
+			meta = map[string]any{}
+		}
+		meta["diagnostics"] = n
+	}
 	return Result{
-		Output: fmt.Sprintf("%s %s (%d bytes, %d lines)", verb, r.rel(path), len(data), lines),
+		Output: out,
 		Bytes:  len(data),
-		Meta:   lineCounts(before, args.Content),
+		Meta:   meta,
 	}, nil
 }
 

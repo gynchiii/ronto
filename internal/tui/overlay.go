@@ -53,17 +53,21 @@ type overlay struct {
 	LivePreview bool
 }
 
-// slashCmd is one entry in the inline / autocomplete popup above the composer.
+// slashCmd is one entry in the inline / or @ autocomplete popup above the composer.
 type slashCmd struct {
 	Name    string
+	Fill    string
 	HasArgs bool
 	Desc    string
 }
 
-// slashMenuState is passed into draw when the inline / popup is active.
+// slashMenuState is passed into draw when an inline autocomplete popup is active.
 type slashMenuState struct {
-	Items  []slashCmd
-	Cursor int
+	Items        []slashCmd
+	Cursor       int
+	IsMention    bool
+	ReplaceStart int
+	ReplaceEnd   int
 }
 
 // slashCommands lists every slash command in alphabetical order for the inline
@@ -99,6 +103,7 @@ var slashCommands = []slashCmd{
 	{Name: "/theme-export", Desc: "Export a customizable theme JSON template"},
 	{Name: "/todos", Desc: "Open activity drawer (todos, subagents, shells)"},
 	{Name: "/tools", Desc: "Pick toolset preset or toggle individual tools"},
+	{Name: "/undo", Desc: "Revert files changed in the last turn"},
 	{Name: "/verbosity", HasArgs: true, Desc: "Set transcript verbosity (low, medium, high)"},
 }
 
@@ -138,6 +143,9 @@ func renderSlashPopup(menu slashMenuState, w, left, maxRows int, th Theme) []str
 	boxW := max(20, w-2*left)
 	inner := max(10, boxW-4) // left bar + space + content + scrollbar + pad
 	cmdCol := clamp(inner/3, 14, 22)
+	if menu.IsMention {
+		cmdCol = clamp(inner/2, 18, 36)
+	}
 	descCol := max(6, inner-cmdCol-1)
 
 	showBar := len(menu.Items) > vis

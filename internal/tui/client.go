@@ -669,6 +669,18 @@ func (c *Client) Compact(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/compact", map[string]any{}, nil)
 }
 
+type UndoResult struct {
+	Restored  []string `json:"restored"`
+	Removed   []string `json:"removed"`
+	Remaining int      `json:"remaining"`
+}
+
+func (c *Client) Undo(ctx context.Context, id string) (UndoResult, error) {
+	var out UndoResult
+	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/undo", map[string]any{}, &out)
+	return out, err
+}
+
 func (c *Client) AnswerNow(ctx context.Context, id string) (bool, error) {
 	var out struct {
 		OK bool `json:"ok"`
