@@ -151,14 +151,20 @@ func (s Search) Account() (SearchAccount, bool) {
 }
 
 // Enabled reports whether a turn is offered web_search: search is not paused,
-// a known provider is named and its account holds a key. Without a key the endpoint answers every
-// request with a price, so an offered tool would only fail.
+// a known provider is named, and its account holds a key when the provider
+// requires one or an address otherwise.
 func (s Search) Enabled() bool {
 	if s.Paused || s.Provider == "" || !search.ValidName(string(s.Provider)) {
 		return false
 	}
 	a, ok := s.Account()
-	return ok && a.Key != ""
+	if !ok {
+		return false
+	}
+	if search.RequiresKey(s.Provider) {
+		return a.Key != ""
+	}
+	return a.URL != ""
 }
 
 // What search starts at and resolves within. Ten is the default because it is
