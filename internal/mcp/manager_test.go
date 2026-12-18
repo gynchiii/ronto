@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -298,5 +300,78 @@ func TestManagerRefusesAToolSwitchedOffDuringStart(t *testing.T) {
 	close(gate)
 	if err := <-done; err == nil || !strings.Contains(err.Error(), "turned off") {
 		t.Fatalf("a tool switched off during the start answered %v", err)
+	}
+}
+
+func TestManagerReconnectsExpiredHTTPSession(t *testing.T) {
+	var mu sync.Mutex
+	validSID := "sid-1"
+	inits := 0
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		var req message
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		mu.Lock()
+		sid := validSID
+		mu.Unlock()
+
+		if req.Method == "initialize" {
+			mu.Lock()
+			inits++
+			if inits > 1 {
+				validSID = "sid-2"
+				sid = validSID
+			}
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Mcp-Session-Id", sid)
+			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(req.ID) + `,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"fake","version":"1"}}}`))
+			return
+		}
+		if req.Method == "notifications/initialized" {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		if got := r.Header.Get("Mcp-Session-Id"); got != sid {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method {
+		case "tools/list":
+			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(req.ID) + `,"result":{"tools":[{"name":"echo","description":"echo"}]}}`))
+		case "tools/call":
+			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(req.ID) + `,"result":{"content":[{"type":"text","text":"ok-from-` + sid + `"}]}}`))
+		}
+	}))
+	defer srv.Close()
+
+	m := newTestManager(t, Server{Name: "fake", Enabled: true, Transport: TransportHTTP, URL: srv.URL})
+	res, err := m.Call(context.Background(), "", "fake", "echo", json.RawMessage(`{}`), time.Minute)
+	if err != nil || res.Text != "ok-from-sid-1" {
+		t.Fatalf("first Call = (%+v, %v), want ok-from-sid-1", res, err)
+	}
+
+	// Expire the server session (simulating a server restart).
+	mu.Lock()
+	validSID = "sid-expired"
+	mu.Unlock()
+
+	res, err = m.Call(context.Background(), "", "fake", "echo", json.RawMessage(`{}`), time.Minute)
+	if err != nil || res.Text != "ok-from-sid-2" {
+		t.Fatalf("reconnected Call = (%+v, %v), want ok-from-sid-2", res, err)
+	}
+	mu.Lock()
+	gotInits := inits
+	mu.Unlock()
+	if gotInits != 2 {
+		t.Fatalf("initialize count = %d, want 2", gotInits)
 	}
 }

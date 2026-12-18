@@ -20,11 +20,11 @@ Status: Done.
 
 ## Phase 3: Deterministic gates and TUI workflows
 
-Status: Planned.
+Status: Done.
 
-- Post-edit verification gate: optional lightweight syntax/type check (`go vet`, `tsc --noEmit`, or configured command) attached to `edit`/`write` feedback or checked before turn completion.
-- Per-turn rewind (`/undo`): lightweight pre-turn snapshot of modified files stored under `~/.ronto` (nothing written into the project folder).
-- Composer `@file` fuzzy completion and automatic MCP client reconnect in `internal/mcp/client.go`.
+- Per-turn rewind (`/undo`): pre-edit file snapshots stored under `~/.ronto/sessions/<id>.files/undo` (nothing written into the project folder), with `POST /api/sessions/{id}/undo` and TUI `/undo` command.
+- Post-edit verification gate: automatic read-only syntax diagnostics attached to `write` and `edit` results for Go, JSON, shell, Python (`-B`), and JS files.
+- Composer `@file` fuzzy completion (`internal/tui/mentions.go`) and automatic MCP HTTP session-expiry reconnect (`internal/mcp/manager.go`).
 
 ## Phase 4: Local Meta-Harness evaluation loop
 
