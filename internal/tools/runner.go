@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -38,6 +39,8 @@ type Runner struct {
 	SearchHits    int
 	SearchChars   int
 	SearchTimeout time.Duration
+	// HTTP is the client web_fetch uses, defaulting to http.DefaultClient.
+	HTTP *http.Client
 
 	// Seen is what the session has read, which write and edit check a file
 	// against. Nil runs the tools with no such check.
