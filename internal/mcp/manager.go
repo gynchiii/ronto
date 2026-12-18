@@ -329,26 +329,35 @@ func (m *Manager) Call(ctx context.Context, project, server, tool string, args j
 		return Rendered{}, err
 	}
 	in := m.instanceFor(s, project)
-	client, err := in.ensure(ctx, m)
-	if err != nil {
-		return Rendered{}, fmt.Errorf("MCP server %s is %w: %s", server, ErrNotRunning, err)
-	}
-	// A save can land while the server starts, so the choice is read again.
-	if s, err = m.callable(server, tool); err != nil {
-		return Rendered{}, err
-	}
-	timeout := s.Timeout
-	if timeout <= 0 {
-		timeout = fallback
-	}
-	cctx := ctx
-	if timeout > 0 {
+	for attempt := 0; attempt < 2; attempt++ {
+		client, err := in.ensure(ctx, m)
+		if err != nil {
+			return Rendered{}, fmt.Errorf("MCP server %s is %w: %s", server, ErrNotRunning, err)
+		}
+		// A save can land while the server starts, so the choice is read again.
+		if s, err = m.callable(server, tool); err != nil {
+			return Rendered{}, err
+		}
+		timeout := s.Timeout
+		if timeout <= 0 {
+			timeout = fallback
+		}
+		cctx := ctx
 		var cancel context.CancelFunc
-		cctx, cancel = context.WithTimeout(ctx, timeout)
-		defer cancel()
-	}
-	res, err := client.CallTool(cctx, tool, args)
-	if err != nil {
+		if timeout > 0 {
+			cctx, cancel = context.WithTimeout(ctx, timeout)
+		}
+		res, err := client.CallTool(cctx, tool, args)
+		if cancel != nil {
+			cancel()
+		}
+		if err == nil {
+			return Render(res), nil
+		}
+		if attempt == 0 && errors.Is(err, errSessionExpired) && ctx.Err() == nil {
+			in.dropClient(client)
+			continue
+		}
 		switch {
 		case errors.Is(err, ErrClosed):
 			return Rendered{}, fmt.Errorf("MCP server %s stopped during the call: %s", server, err)
@@ -359,7 +368,7 @@ func (m *Manager) Call(ctx context.Context, project, server, tool string, args j
 		}
 		return Rendered{}, fmt.Errorf("%s on %s failed: %s", tool, server, err)
 	}
-	return Render(res), nil
+	return Rendered{}, fmt.Errorf("%s on %s failed: session expired", tool, server)
 }
 
 // callable reads a server's current record and refuses a tool it no longer
@@ -384,8 +393,14 @@ func (in *instance) ensure(ctx context.Context, m *Manager) (*Client, error) {
 		in.mu.Lock()
 		if in.client != nil && in.state == StateRunning {
 			c := in.client
-			in.mu.Unlock()
-			return c, nil
+			select {
+			case <-c.Done():
+				in.client = nil
+				in.state = StateIdle
+			default:
+				in.mu.Unlock()
+				return c, nil
+			}
 		}
 		if in.stopping {
 			in.mu.Unlock()
@@ -462,6 +477,22 @@ func (in *instance) start(ctx context.Context, m *Manager) (*Client, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+// dropClient detaches an expired client without incurring crash backoff so the
+// next ensure call performs a fresh initialize handshake immediately.
+func (in *instance) dropClient(c *Client) {
+	in.mu.Lock()
+	if in.client == c {
+		in.client = nil
+		if in.state == StateRunning {
+			in.state = StateIdle
+		}
+		in.failures = 0
+		in.retryAt = time.Time{}
+	}
+	in.mu.Unlock()
+	_ = c.Close()
 }
 
 // watch marks the instance failed when its connection ends without being

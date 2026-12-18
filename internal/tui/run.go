@@ -324,20 +324,23 @@ type app struct {
 	stopArm          bool
 	stopGen          int
 
-	commands       bool
-	query          string
-	cmdIdx         int
-	pick           bool
-	pickKind       string
-	pickIdx        int
-	pickQuery      string
-	slashIdx       int
-	slashDismissed bool
-	drawer         drawerState
-	viewModal      *viewer
-	viewKind       string
-	promptDlg      *promptBox
-	promptDone     func(val string)
+	commands        bool
+	query           string
+	cmdIdx          int
+	pick            bool
+	pickKind        string
+	pickIdx         int
+	pickQuery       string
+	slashIdx        int
+	slashDismissed  bool
+	projectFiles    []string
+	projectFilesDir string
+	projectFilesAt  time.Time
+	drawer          drawerState
+	viewModal       *viewer
+	viewKind        string
+	promptDlg       *promptBox
+	promptDone      func(val string)
 }
 
 func (a *app) hasRunningTool() bool {
@@ -766,21 +769,53 @@ func termSize(defW, defH int) (int, int) {
 	return w, h
 }
 
+func (a *app) cachedProjectFiles() []string {
+	root := a.project
+	if root == "" {
+		root = a.m.Project
+	}
+	if root == "" {
+		return nil
+	}
+	now := time.Now()
+	if a.projectFilesDir == root && now.Sub(a.projectFilesAt) < 15*time.Second && a.projectFiles != nil {
+		return a.projectFiles
+	}
+	files := listProjectFiles(root, maxMentionFiles)
+	a.projectFiles = files
+	a.projectFilesDir = root
+	a.projectFilesAt = now
+	return files
+}
+
 func (a *app) slashMenu() *slashMenuState {
 	if !a.editing || a.slashDismissed || a.m.Question != nil {
 		return nil
 	}
-	if !strings.HasPrefix(a.input, "/") || strings.ContainsAny(a.input, " \n") {
-		return nil
+	if strings.HasPrefix(a.input, "/") && !strings.ContainsAny(a.input, " \n") {
+		items := filterSlash(a.input)
+		if len(items) == 0 {
+			return nil
+		}
+		return &slashMenuState{
+			Items:  items,
+			Cursor: clamp(a.slashIdx, 0, len(items)-1),
+		}
 	}
-	items := filterSlash(a.input)
-	if len(items) == 0 {
-		return nil
+	if start, end, query, ok := mentionToken(a.input, a.cursor); ok {
+		items := filterFileMentions(a.cachedProjectFiles(), query, maxMentionResults)
+		if len(items) == 0 {
+			return nil
+		}
+		return &slashMenuState{
+			Items:        items,
+			Cursor:       clamp(a.slashIdx, 0, len(items)-1),
+			IsMention:    true,
+			ReplaceStart: start,
+			ReplaceEnd:   end,
+		}
 	}
-	return &slashMenuState{
-		Items:  items,
-		Cursor: clamp(a.slashIdx, 0, len(items)-1),
-	}
+	return nil
 }
 
 func (a *app) draw() {
@@ -1148,19 +1183,34 @@ func (a *app) edit(k key) (bool, error) {
 			return false, nil
 		case k.is("tab"):
 			chosen := menu.Items[menu.Cursor]
-			fill := chosen.Name
-			if chosen.HasArgs {
-				fill += " "
-			}
 			a.mu.Lock()
-			a.input = fill
-			a.cursor = utf8.RuneCountInString(fill)
-			a.slashDismissed = true
+			if menu.IsMention {
+				a.input, a.cursor = applyMention(a.input, menu.ReplaceStart, menu.ReplaceEnd, chosen.Fill)
+				a.slashIdx = 0
+				a.slashDismissed = false
+			} else {
+				fill := chosen.Name
+				if chosen.HasArgs {
+					fill += " "
+				}
+				a.input = fill
+				a.cursor = utf8.RuneCountInString(fill)
+				a.slashDismissed = true
+			}
 			a.mu.Unlock()
 			a.ping()
 			return false, nil
 		case k.is("enter"):
 			chosen := menu.Items[menu.Cursor]
+			if menu.IsMention {
+				a.mu.Lock()
+				a.input, a.cursor = applyMention(a.input, menu.ReplaceStart, menu.ReplaceEnd, chosen.Fill)
+				a.slashIdx = 0
+				a.slashDismissed = false
+				a.mu.Unlock()
+				a.ping()
+				return false, nil
+			}
 			a.mu.Lock()
 			a.input = ""
 			a.cursor = 0
