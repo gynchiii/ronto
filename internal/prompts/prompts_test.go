@@ -298,21 +298,24 @@ func TestSystemDoesNotParseAgentNames(t *testing.T) {
 	}
 }
 
-// The panel that draws a written page or figure is in the UI that shows the
-// person's conversation, so only a session with no launcher is told about it.
-func TestSystemNamesDrawingsOnlyForTheMainAgent(t *testing.T) {
+// Only a top-level agent answering a person is told to name written files in
+// backticks, and no prompt carries obsolete web preview panel instructions.
+func TestSystemNamesWrittenFilesOnlyForMainAgent(t *testing.T) {
 	main := System(SystemVars{Project: "/src/x", OS: "darwin", Tools: execTools})
-	for _, want := range []string{"prototype", "write", ".html", ".svg", "backticks"} {
-		if !strings.Contains(main, want) {
-			t.Errorf("prompt does not say %q about showing a file: %q", want, main)
+	if !strings.Contains(main, "backticks") {
+		t.Errorf("prompt does not ask main agent to name written files in backticks: %q", main)
+	}
+	for _, dead := range []string{"opens beside the conversation", "user_note", "quote tag", "Processes panel"} {
+		if strings.Contains(main, dead) {
+			t.Errorf("system prompt carries obsolete UI text %q: %q", dead, main)
 		}
 	}
-	if strings.Contains(main, "```name.ext") {
-		t.Errorf("prompt still presents whole files as fences: %q", main)
+	if strings.Contains(ToolWritePlan(), "16:9") || strings.Contains(ToolWritePlan(), "opens beside") {
+		t.Errorf("tool_write_plan carries obsolete preview text: %q", ToolWritePlan())
 	}
-	child := System(SystemVars{Project: "/src/x", OS: "darwin", Launcher: "sess_aaaaaaaaaaaaaaaa"})
-	if strings.Contains(child, "opens beside the conversation") {
-		t.Errorf("a subagent's prompt says its files are drawn, but nobody sees them: %q", child)
+	child := System(SystemVars{Project: "/src/x", OS: "darwin", Launcher: "sess_aaaaaaaaaaaaaaaa", Tools: execTools})
+	if strings.Contains(child, "backticks") {
+		t.Errorf("a subagent's prompt asks to format written file paths for a person: %q", child)
 	}
 }
 
