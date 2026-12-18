@@ -473,7 +473,7 @@ func TestComposerBordersAndScrollBadgeTheme(t *testing.T) {
 		t.Fatalf("left border is not dashed: %q", strip(box[1]))
 	}
 	bot := box[len(box)-1]
-	if !strings.Contains(strip(bot), "─ ─ ─") {
+	if !strings.Contains(strip(bot), "╴╴╴") {
 		t.Fatalf("bottom border is not dashed: %q", strip(bot))
 	}
 	if !strings.Contains(bot, th.Ok) || !strings.Contains(bot, th.Muted) {
