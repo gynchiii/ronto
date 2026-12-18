@@ -1228,7 +1228,7 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 
 	title := composerTitle(*m)
 	dashes := max(0, w-2*left-utf8.RuneCountInString(title)-2)
-	topSteps := (dashes + dashSeg - 1) / dashSeg
+	bst := borderStateFor(*m, phase)
 
 	line := func(s string, i int, sb string) string {
 		if utf8.RuneCountInString(strip(s)) > inner {
@@ -1240,10 +1240,10 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		if sb != "" {
 			endCh = sb
 		}
-		return th.Page + margin + bg + dashedTone(*m, phase, topSteps+i, th) + "╎" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
+		return th.Page + margin + bg + borderDashColor(bst, float64(i+1), th) + "╎" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
 	}
 
-	top := th.Page + margin + bg + renderDashedLine(*m, phase, 0, dashes, true, th) + toneFor(*m, phase, 0, th) + " " + bold + title + boldOff + " " + reset + gap
+	top := th.Page + margin + bg + renderDashedLine(bst, 0, dashes, th) + borderBadgeColor(bst, th) + " " + bold + title + boldOff + " " + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -1319,7 +1319,8 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		}
 	}
 	out = append(out, line(meta, len(rows)+1, ""))
-	out = append(out, th.Page+margin+bg+renderDashedLine(*m, phase, topSteps+len(rows)+2, max(1, w-2*left), false, th)+reset+gap)
+	botOffset := float64(min(len(rows)+2, 6))
+	out = append(out, th.Page+margin+bg+renderDashedLine(bst, botOffset, max(1, w-2*left), th)+reset+gap)
 	return out, row, col, cvis
 }
 
@@ -1367,123 +1368,14 @@ func statusLabel(status string) string {
 	return "RONTO"
 }
 
-// toneFor is the box border colour for one row. Active turns run a gentle
+// toneFor is the composer status badge colour. Active turns run a gentle
 // colour wave; waiting stays calm and steady in the warn tone without blinking.
 func toneFor(m Model, phase, row int, th Theme) string {
-	switch m.Status {
-	case "thinking", "running":
-		return wave(phase/2+row, th)
-	case "streaming":
-		return wave(phase/4+row, th)
-	case "loading", "compacting":
-		return wave(phase/3+row, th)
-	case "waiting":
-		return th.Warn
+	st := borderStateFor(m, phase)
+	if row != 0 && st.badgeSpeed > 0 {
+		st.badgePhase += float64(row) * 0.25
 	}
-	if m.RunningProcs > 0 {
-		return softWave(phase/10+row, th)
-	}
-	return th.Teal
-}
-
-func wave(p int, th Theme) string {
-	const period = 16
-	x := p % period
-	if x > period/2 {
-		x = period - x
-	}
-	switch {
-	case x >= 6:
-		return th.Vivid
-	case x >= 3:
-		return th.Mid
-	}
-	return th.Muted
-}
-
-// softWave is a gentler, lower-contrast wave for idle background shells:
-// slower than WRITING and capped at Mid/Teal instead of Vivid.
-func softWave(p int, th Theme) string {
-	const period = 16
-	x := ((p % period) + period) % period
-	if x > period/2 {
-		x = period - x
-	}
-	switch {
-	case x >= 6:
-		return th.Mid
-	case x >= 3:
-		return th.Teal
-	}
-	return th.Muted
-}
-
-// dashedTone returns the animated colour for one step along the dashed left and
-// bottom composer borders. Active turns send a crisp travelling highlight that
-// contrasts with the solid top bar's uniform pulse.
-func dashedTone(m Model, phase, step int, th Theme) string {
-	switch m.Status {
-	case "thinking", "running":
-		return dashWave(phase-step, th)
-	case "streaming", "loading", "compacting":
-		return dashWave(phase/2-step, th)
-	case "waiting":
-		return th.Warn
-	}
-	if m.RunningProcs > 0 {
-		return softWave(phase/8-step, th)
-	}
-	return th.Teal
-}
-
-func dashWave(p int, th Theme) string {
-	const period = 14
-	x := ((p % period) + period) % period
-	switch {
-	case x == 0:
-		return th.Ok
-	case x == 1 || x == period-1:
-		return th.Vivid
-	case x == 2 || x == period-2:
-		return th.Edge
-	case x == 3 || x == period-3:
-		return th.Teal
-	}
-	return th.Muted
-}
-
-const dashSeg = 3
-
-// renderDashedLine draws a horizontal dashed border using "╴" (light left half
-// box-drawing) segments. When reverse is true the travelling highlight starts
-// at the right end (next to the status badge) and flows left into the vertical
-// dashed border, continuing seamlessly across the bottom dashed border.
-func renderDashedLine(m Model, phase, startStep, width int, reverse bool, th Theme) string {
-	if width <= 0 {
-		return ""
-	}
-	animated := m.Status == "thinking" || m.Status == "running" ||
-		m.Status == "streaming" || m.Status == "loading" || m.Status == "compacting" ||
-		((m.Status == "" || m.Status == "idle") && m.RunningProcs > 0)
-	if !animated {
-		return dashedTone(m, phase, startStep, th) + strings.Repeat("╴", width)
-	}
-	var b strings.Builder
-	b.Grow(width * 8)
-	lastCol := ""
-	for i := 0; i < width; i++ {
-		idx := i
-		if reverse {
-			idx = width - 1 - i
-		}
-		col := dashedTone(m, phase, startStep+idx/dashSeg, th)
-		if col != lastCol {
-			b.WriteString(col)
-			lastCol = col
-		}
-		b.WriteString("╴")
-	}
-	return b.String()
+	return borderBadgeColor(st, th)
 }
 
 // renderTurnFooter formats the completion telemetry line under the final reply

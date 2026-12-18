@@ -709,3 +709,136 @@ func TestTurnFooterFormattingAndRelativeAge(t *testing.T) {
 		t.Fatalf("turn footer = %q, want %q", line, want)
 	}
 }
+
+func TestBorderTransitionsAreSmoothAndMonotonic(t *testing.T) {
+	var b borderAnim
+	b.snap("idle", 0)
+	if b.step("idle", 0) {
+		t.Fatal("settled idle border reported movement")
+	}
+
+	// Starting a turn ramps energy and idleMix gradually instead of snapping.
+	if !b.step("thinking", 0) {
+		t.Fatal("idle->thinking did not animate")
+	}
+	if b.energy <= 0 || b.energy >= 0.8 || b.idleMix <= 0.2 || b.idleMix >= 1 {
+		t.Fatalf("idle->thinking snapped abruptly: energy=%.2f idleMix=%.2f", b.energy, b.idleMix)
+	}
+
+	// Advance into steady motion, then switch thinking -> streaming -> running.
+	// Travel must keep moving smoothly forward with no teleportation.
+	for i := 0; i < 15; i++ {
+		b.step("thinking", 0)
+	}
+	for _, next := range []string{"streaming", "running", "streaming", "thinking"} {
+		prev := b.travel
+		b.step(next, 0)
+		diff := b.travel - prev
+		if diff < 0 {
+			diff += borderStride
+		}
+		if diff <= 0 || diff > 3.0 {
+			t.Fatalf("status switch to %s jumped travel: prev=%.2f next=%.2f diff=%.2f", next, prev, b.travel, diff)
+		}
+	}
+
+	// Transitioning back to idle must fade smoothly across multiple frames and settle.
+	b.step("idle", 0)
+	if b.energy <= 0 || b.idleMix >= 0.9 {
+		t.Fatalf("active->idle snapped abruptly: energy=%.2f idleMix=%.2f", b.energy, b.idleMix)
+	}
+	settled := false
+	for i := 0; i < 60; i++ {
+		if !b.step("idle", 0) {
+			settled = true
+			break
+		}
+	}
+	if !settled {
+		t.Fatalf("active->idle failed to settle: %+v", b)
+	}
+	th := themeByName("ronto")
+	if got := borderDashColor(b, 10, th); got != th.Teal {
+		t.Fatalf("settled idle border = %q, want Teal %q", got, th.Teal)
+	}
+
+	// Transitioning into waiting must ease smoothly and settle to exact Warn.
+	if !b.step("waiting", 0) {
+		t.Fatal("idle->waiting did not animate")
+	}
+	if b.warnMix <= 0 || b.warnMix >= 0.9 {
+		t.Fatalf("idle->waiting snapped abruptly: warnMix=%.2f", b.warnMix)
+	}
+	settled = false
+	for i := 0; i < 60; i++ {
+		if !b.step("waiting", 0) {
+			settled = true
+			break
+		}
+	}
+	if !settled {
+		t.Fatalf("idle->waiting failed to settle: %+v", b)
+	}
+	if got := borderDashColor(b, 10, th); got != th.Warn {
+		t.Fatalf("settled waiting border = %q, want Warn %q", got, th.Warn)
+	}
+}
+
+func TestWritingAndCodingPulsesFlowLeftToRightWithSparseSpacing(t *testing.T) {
+	th := themeByName("ronto")
+	for _, status := range []string{"streaming", "running"} {
+		var b borderAnim
+		b.snap(status, 0)
+		b.travel = 20
+
+		// Both top (offset 0) and bottom (offset 3) peaks must move rightward together.
+		topPeak := func(st borderAnim, width int) int {
+			best, bestE := -1, -1.0
+			for i := 0; i < width; i++ {
+				if e := pulseEnvelope(float64(i), st.travel); e > bestE {
+					best, bestE = i, e
+				}
+			}
+			return best
+		}
+		botPeak := func(st borderAnim, width int) int {
+			best, bestE := -1, -1.0
+			for i := 0; i < width; i++ {
+				if e := pulseEnvelope(float64(i+3), st.travel); e > bestE {
+					best, bestE = i, e
+				}
+			}
+			return best
+		}
+
+		t1, b1 := topPeak(b, 96), botPeak(b, 106)
+		for i := 0; i < 8; i++ {
+			b.step(status, 0)
+		}
+		t2, b2 := topPeak(b, 96), botPeak(b, 106)
+		if t2 <= t1 || b2 <= b1 {
+			t.Fatalf("%s pulses did not travel left-to-right together: top %d->%d, bottom %d->%d", status, t1, t2, b1, b2)
+		}
+
+		// On a 110-col input box there must be only one pulse peak per horizontal border.
+		peaks := 0
+		inPeak := false
+		for i := 0; i < 106; i++ {
+			high := pulseEnvelope(float64(i), b.travel) > 0.9
+			if high && !inPeak {
+				peaks++
+			}
+			inPeak = high
+		}
+		if peaks != 1 {
+			t.Fatalf("%s rendered %d pulse peaks across 106 cols, want 1", status, peaks)
+		}
+
+		// Verify rendered lines actually contain smooth gradient runs.
+		m := Model{Status: status, Border: b}
+		box, _, _, _ := inputBoxAt(&m, 110, 24, true, "", 0, 0, th, false, 2)
+		if !strings.Contains(strip(box[0]), "╴╴╴") || !strings.Contains(strip(box[len(box)-1]), "╴╴╴") {
+			t.Fatalf("%s missing dashed borders", status)
+		}
+	}
+}

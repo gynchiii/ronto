@@ -3,12 +3,43 @@ package tui
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 )
+
+type rgb struct {
+	r, g, b uint8
+}
+
+func (c rgb) fg() string {
+	return fgRGB(int(c.r), int(c.g), int(c.b))
+}
+
+func lerpRGB(a, b rgb, t float64) rgb {
+	if t <= 0 {
+		return a
+	}
+	if t >= 1 {
+		return b
+	}
+	return rgb{
+		r: uint8(math.Round(float64(a.r) + (float64(b.r)-float64(a.r))*t)),
+		g: uint8(math.Round(float64(a.g) + (float64(b.g)-float64(a.g))*t)),
+		b: uint8(math.Round(float64(a.b) + (float64(b.b)-float64(a.b))*t)),
+	}
+}
+
+func parseHexRGB(s string) (rgb, bool) {
+	r, g, b, ok := parseHex(s)
+	if !ok {
+		return rgb{}, false
+	}
+	return rgb{uint8(r), uint8(g), uint8(b)}, true
+}
 
 // Theme is one colour set. BgCode, BgThink, BgUser, BgCard and BgModal separate
 // distinct regions from the base page surface.
@@ -35,6 +66,15 @@ type Theme struct {
 	BgSelect string
 	// Raw keeps hex values so a theme can be exported as a JSON template.
 	Raw map[string]string
+
+	hasRGB   bool
+	mutedRGB rgb
+	tealRGB  rgb
+	midRGB   rgb
+	edgeRGB  rgb
+	vividRGB rgb
+	okRGB    rgb
+	warnRGB  rgb
 }
 
 func fgRGB(r, g, b int) string {
@@ -74,6 +114,13 @@ func hexBG(s string) string {
 }
 
 func makeTheme(name, desc string, c map[string]string) Theme {
+	muted, ok1 := parseHexRGB(c["muted"])
+	teal, ok2 := parseHexRGB(c["teal"])
+	mid, ok3 := parseHexRGB(c["mid"])
+	edge, ok4 := parseHexRGB(c["edge"])
+	vivid, ok5 := parseHexRGB(c["vivid"])
+	okCol, ok6 := parseHexRGB(c["ok"])
+	warn, ok7 := parseHexRGB(c["warn"])
 	return Theme{
 		Name:     name,
 		Desc:     desc,
@@ -96,6 +143,14 @@ func makeTheme(name, desc string, c map[string]string) Theme {
 		BgModal:  hexBG(c["bg_modal"]),
 		BgSelect: hexBG(c["bg_select"]),
 		Raw:      c,
+		hasRGB:   ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7,
+		mutedRGB: muted,
+		tealRGB:  teal,
+		midRGB:   mid,
+		edgeRGB:  edge,
+		vividRGB: vivid,
+		okRGB:    okCol,
+		warnRGB:  warn,
 	}
 }
 

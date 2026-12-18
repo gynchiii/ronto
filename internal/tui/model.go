@@ -154,6 +154,7 @@ type Model struct {
 	InputVis      int
 	InputSelStart int
 	InputSelEnd   int
+	Border        borderAnim
 	PermIdx       int
 	QIdx          int
 	QChosen       map[int]bool
