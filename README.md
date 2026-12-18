@@ -62,9 +62,10 @@ Nothing is written into a project folder.
   GFM tables, headings, lists and diffs), mouse wheel and drag text selection,
   extended keyboard bindings (`Shift+Enter`, `Ctrl+V` clipboard image paste,
   drag-and-drop files), pinned permission/question docks, interactive queued
-  prompt cards, an inline `/` command menu, 9 built-in TrueColor themes plus
-  custom JSON themes under `~/.ronto/themes/`, and optional custom ASCII art in
-  `~/.ronto/tui-banner.txt`. See [`docs/tui.md`](docs/tui.md).
+  prompt cards, inline `/` command and `@file` fuzzy autocomplete popups, 9
+  built-in TrueColor themes plus custom JSON themes under `~/.ronto/themes/`,
+  and optional custom ASCII art in `~/.ronto/tui-banner.txt`. See
+  [`docs/tui.md`](docs/tui.md).
 - **Global and project rules.** `AGENTS.md` at a project's root loads into the
   system prompt; an optional `~/.ronto/AGENTS.md` loads ahead of it for every
   project.
@@ -78,8 +79,11 @@ Nothing is written into a project folder.
   for approval. Both modes send the same prompt head and tool list so approving a
   plan preserves the model server's KV cache.
 - **Tools.** `read`, `grep`, `write`, `edit`, `bash`, `todo_write`,
-  `ask_user_question`, `web_search`, `subagent`, `send_message`, `remember`,
-  `schedule`, `processes`, `read_image`, plus `write_plan` and `exit_plan_mode`.
+  `ask_user_question`, `web_search` (local `searxng` or `exa`), `web_fetch`
+  (stdlib HTML-to-text reader with bounded character budgets), `subagent`,
+  `send_message`, `remember`, `schedule`, `processes`, `read_image`, plus
+  `write_plan` and `exit_plan_mode`. `write` and `edit` attach fast read-only
+  syntax diagnostics for Go, JSON, shell, Python and JS files automatically.
 - **Permissions.** Pending calls stay pinned above the composer so you can scroll
   through code and diffs before deciding: Allow once, Allow always or Deny (with
   an optional reason back to the model). Always on a shell command saves its
@@ -90,10 +94,10 @@ Nothing is written into a project folder.
 - **MCP tools.** Configure `stdio` and `http` MCP servers in `~/.ronto/mcp.json`
   or interactively through `/mcp` (add, edit, toggle, probe and delete). Each
   server starts on the first turn that needs it.
-- **Context and steering.** Live context meter beside the composer with
-  automatic compaction past the threshold and manual `/compact`. Sending a
-  message while a turn is running queues a steer card you can reorder, edit,
-  force-send or drop.
+- **Context, steering and rewind.** Live context meter beside the composer with
+  automatic compaction past the threshold, manual `/compact`, and per-turn
+  `/undo` file snapshots stored under `~/.ronto`. Sending a message while a turn
+  is running queues a steer card you can reorder, edit, force-send or drop.
 - **Git and diff viewer.** Inspect working tree status and colourised diffs
   inside the terminal with `Ctrl+G` or `/diff`.
 - **Memory and routines.** Notes in `~/.ronto/memory.md` start every new
