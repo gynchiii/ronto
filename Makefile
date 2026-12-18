@@ -1,5 +1,5 @@
 BINARY  := ronto
-VERSION ?= 0.2.0
+VERSION ?= 0.3.0
 COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 # -trimpath keeps the builder's folders out of the binary.
