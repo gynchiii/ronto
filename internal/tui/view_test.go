@@ -466,8 +466,11 @@ func TestComposerBordersAndScrollBadgeTheme(t *testing.T) {
 	if len(box) < 4 {
 		t.Fatalf("box rows = %d", len(box))
 	}
-	if !strings.Contains(strip(box[0]), "───") {
-		t.Fatalf("top border is not solid: %q", strip(box[0]))
+	if !strings.Contains(strip(box[0]), "╴╴╴") {
+		t.Fatalf("top border is not dashed: %q", strip(box[0]))
+	}
+	if !strings.Contains(box[0], th.Ok) || !strings.Contains(box[0], th.Muted) {
+		t.Fatalf("active dashed top border does not animate with travelling highlight")
 	}
 	if !strings.Contains(strip(box[1]), "╎") {
 		t.Fatalf("left border is not dashed: %q", strip(box[1]))
