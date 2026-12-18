@@ -650,7 +650,7 @@ func patchScrollBadge(box []string, below, w, left int, th Theme) []string {
 	margin := strings.Repeat(" ", left)
 	gap := reset + th.Page + strings.Repeat(" ", left)
 	dashes := max(1, w-2*left-utf8.RuneCountInString(badge))
-	out[0] = th.Page + margin + th.BgUser + th.Ok + strings.Repeat("─", dashes) + bold + badge + boldOff + reset + gap
+	out[0] = th.Page + margin + th.BgUser + th.Ok + strings.Repeat("╴", dashes) + bold + badge + boldOff + reset + gap
 	return out
 }
 
@@ -1226,6 +1226,10 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		row = clamp(curRow0-m.InputScroll+1, 1, max(1, len(rows)))
 	}
 
+	title := composerTitle(*m)
+	dashes := max(0, w-2*left-utf8.RuneCountInString(title)-2)
+	topSteps := (dashes + dashSeg - 1) / dashSeg
+
 	line := func(s string, i int, sb string) string {
 		if utf8.RuneCountInString(strip(s)) > inner {
 			s = clip(s, inner)
@@ -1236,12 +1240,10 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		if sb != "" {
 			endCh = sb
 		}
-		return th.Page + margin + bg + dashedTone(*m, phase, i, th) + "╎" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
+		return th.Page + margin + bg + dashedTone(*m, phase, topSteps+i, th) + "╎" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
 	}
 
-	title := composerTitle(*m)
-	dashes := max(0, w-2*left-utf8.RuneCountInString(title)-2)
-	top := th.Page + margin + bg + toneFor(*m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + reset + gap
+	top := th.Page + margin + bg + renderDashedLine(*m, phase, 0, dashes, true, th) + toneFor(*m, phase, 0, th) + " " + bold + title + boldOff + " " + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -1261,7 +1263,7 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 				sb = th.Muted + "│" + fgReset
 			}
 		}
-		out = append(out, line(content, i+1, sb))
+		out = append(out, line(content, i, sb))
 	}
 
 	if len(m.PendingAttach) > 0 {
@@ -1275,9 +1277,9 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 			}
 			chips = append(chips, th.BgSelect+bold+bCol+" "+badge+" "+boldOff+reset+" "+th.Subtle+clip(pa.Name, 22)+reset)
 		}
-		out = append(out, line(strings.Join(chips, "  "), len(rows)+1, ""))
+		out = append(out, line(strings.Join(chips, "  "), len(rows), ""))
 	} else {
-		out = append(out, line("", len(rows)+1, ""))
+		out = append(out, line("", len(rows), ""))
 	}
 
 	mode := "EXECUTE"
@@ -1316,8 +1318,8 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 			meta += " " + ctxRight
 		}
 	}
-	out = append(out, line(meta, len(rows)+2, ""))
-	out = append(out, th.Page+margin+bg+renderDashedBottom(*m, phase, len(rows)+3, max(1, w-2*left), th)+reset+gap)
+	out = append(out, line(meta, len(rows)+1, ""))
+	out = append(out, th.Page+margin+bg+renderDashedLine(*m, phase, topSteps+len(rows)+2, max(1, w-2*left), false, th)+reset+gap)
 	return out, row, col, cvis
 }
 
@@ -1450,22 +1452,31 @@ func dashWave(p int, th Theme) string {
 	return th.Muted
 }
 
-// renderDashedBottom draws the bottom dashed border using "╴" (light left half
-// box-drawing) segments: one dash per cell with matching stroke weight to "─"
-// and "╎" and a compact half-cell gap between dashes.
-func renderDashedBottom(m Model, phase, startStep, width int, th Theme) string {
+const dashSeg = 3
+
+// renderDashedLine draws a horizontal dashed border using "╴" (light left half
+// box-drawing) segments. When reverse is true the travelling highlight starts
+// at the right end (next to the status badge) and flows left into the vertical
+// dashed border, continuing seamlessly across the bottom dashed border.
+func renderDashedLine(m Model, phase, startStep, width int, reverse bool, th Theme) string {
+	if width <= 0 {
+		return ""
+	}
 	animated := m.Status == "thinking" || m.Status == "running" ||
 		m.Status == "streaming" || m.Status == "loading" || m.Status == "compacting" ||
 		((m.Status == "" || m.Status == "idle") && m.RunningProcs > 0)
 	if !animated {
 		return dashedTone(m, phase, startStep, th) + strings.Repeat("╴", width)
 	}
-	const seg = 3
 	var b strings.Builder
 	b.Grow(width * 8)
 	lastCol := ""
 	for i := 0; i < width; i++ {
-		col := dashedTone(m, phase, startStep+i/seg, th)
+		idx := i
+		if reverse {
+			idx = width - 1 - i
+		}
+		col := dashedTone(m, phase, startStep+idx/dashSeg, th)
 		if col != lastCol {
 			b.WriteString(col)
 			lastCol = col
