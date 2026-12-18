@@ -149,10 +149,10 @@ func (b *Broker) Evaluate(project, tool, command, path string, outside bool, mod
 			return ActionAllow
 		}
 		return ActionPrompt
-	case "web_search":
-		// The query leaves the machine and the call is billed, so it is shown
-		// before it is sent. The allowlist holds shell prefixes and has nothing
-		// to say about a query, so allowlist mode allows it outright.
+	case "web_search", "web_fetch":
+		// Network calls leave the machine, so they are shown before sending in
+		// ask mode. The allowlist holds shell prefixes and has nothing to say
+		// about URLs or queries, so allowlist mode allows them outright.
 		if auto {
 			return ActionAllow
 		}

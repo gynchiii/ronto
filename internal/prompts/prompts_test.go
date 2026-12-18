@@ -11,6 +11,7 @@ func TestEveryFileIsEmbeddedAndNonEmpty(t *testing.T) {
 		"tool_read_image.md":        ToolReadImage,
 		"tool_grep.md":              ToolGrep,
 		"tool_web_search.md":        ToolWebSearch,
+		"tool_web_fetch.md":         ToolWebFetch,
 		"tool_write.md":             ToolWrite,
 		"tool_edit.md":              ToolEdit,
 		"tool_bash.md":              ToolBash,
@@ -100,6 +101,9 @@ func TestToolDescriptionsNameTheirArguments(t *testing.T) {
 		!strings.Contains(ToolWebSearch(), "full") || !strings.Contains(ToolWebSearch(), "since") {
 		t.Errorf("web_search description omits its arguments: %q", ToolWebSearch())
 	}
+	if !strings.Contains(ToolWebFetch(), "url") || !strings.Contains(ToolWebFetch(), "chars") || !strings.Contains(ToolWebFetch(), "raw") {
+		t.Errorf("web_fetch description omits its arguments: %q", ToolWebFetch())
+	}
 	if !strings.Contains(ToolEdit(), "old_string") || !strings.Contains(ToolEdit(), "new_string") {
 		t.Errorf("edit description omits its arguments: %q", ToolEdit())
 	}
@@ -120,6 +124,7 @@ func TestDescriptionsSayHowToWriteABoolean(t *testing.T) {
 		{"bash", "background", ToolBash},
 		{"edit", "replace_all", ToolEdit},
 		{"web_search", "full", ToolWebSearch},
+		{"web_fetch", "raw", ToolWebFetch},
 		{"subagent", "wait", ToolSubagent},
 		{"ask_user_question", "multi_select", ToolAskUserQuestion},
 	} {

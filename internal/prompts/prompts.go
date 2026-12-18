@@ -9,7 +9,7 @@ import (
 	"text/template"
 )
 
-//go:embed system.md system_execute.md mode_plan.md mode_execute.md date_change.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md bash_started.md reread.md tool_remember.md tool_schedule.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
+//go:embed system.md system_execute.md mode_plan.md mode_execute.md date_change.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_web_fetch.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md bash_started.md reread.md tool_remember.md tool_schedule.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
 var files embed.FS
 
 // hasTool is the has the prompt templates take: whether the tools a turn sends
@@ -362,6 +362,7 @@ func ToolRead() string            { return mustRead("tool_read.md") }
 func ToolReadImage() string       { return mustRead("tool_read_image.md") }
 func ToolGrep() string            { return mustRead("tool_grep.md") }
 func ToolWebSearch() string       { return mustRead("tool_web_search.md") }
+func ToolWebFetch() string        { return mustRead("tool_web_fetch.md") }
 func ToolWrite() string           { return mustRead("tool_write.md") }
 func ToolEdit() string            { return mustRead("tool_edit.md") }
 func ToolBash() string            { return mustRead("tool_bash.md") }
