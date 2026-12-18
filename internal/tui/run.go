@@ -2105,6 +2105,8 @@ func (a *app) runSlash(raw string) bool {
 		a.exportTheme()
 	case "compact":
 		a.compact()
+	case "undo", "rewind":
+		a.undo()
 	case "context", "ctx":
 		a.openContext()
 	case "resend", "retry":
@@ -2378,6 +2380,7 @@ func (a *app) commandItems() []command {
 		{Category: "Session", Name: "Rename session", Badge: "/rename", Hint: "Set a custom title for the current session", run: func() bool { a.commands = false; a.promptRename(a.m.ID, a.m.Title); return false }},
 		{Category: "Session", Name: "Toggle plan mode", Badge: "shift+tab", Hint: "Switch between Execute and Plan modes", run: closeIt(a.togglePlan)},
 		{Category: "Session", Name: "Compact conversation", Badge: "/compact", Hint: "Summarize older turns to free context", run: closeIt(a.compact)},
+		{Category: "Session", Name: "Undo last turn", Badge: "/undo", Hint: "Revert files changed in the last turn", run: closeIt(a.undo)},
 		{Category: "Session", Name: "Context window", Badge: "/context", Hint: "Inspect context fill, token breakdown and window limit", run: func() bool { a.commands = false; a.openContext(); return false }},
 		{Category: "Session", Name: "Resend last message", Badge: "/resend", Hint: "Run the previous user message again", run: closeIt(a.resendLast)},
 		{Category: "Session", Name: "Answer now", Badge: "ctrl+o", Hint: "Ask a thinking reply to finish and answer", run: closeIt(a.answerNow)},
@@ -4320,6 +4323,29 @@ func (a *app) compact() {
 		return
 	}
 	a.do(func() error { return a.c.Compact(a.root, id) })
+}
+
+func (a *app) undo() {
+	a.mu.Lock()
+	id := a.m.ID
+	a.mu.Unlock()
+	if id == "" {
+		a.notice("No active session to undo")
+		return
+	}
+	a.do(func() error {
+		res, err := a.c.Undo(a.root, id)
+		if err != nil {
+			return err
+		}
+		n := len(res.Restored) + len(res.Removed)
+		msg := fmt.Sprintf("Reverted %d file(s)", n)
+		if res.Remaining > 0 {
+			msg += fmt.Sprintf(" (%d earlier turn(s) left)", res.Remaining)
+		}
+		a.notice(msg)
+		return nil
+	})
 }
 
 func (a *app) resendLast() {

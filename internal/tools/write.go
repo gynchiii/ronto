@@ -61,6 +61,9 @@ func (r *Runner) WriteFile(ctx context.Context, raw json.RawMessage) (Result, er
 	}
 	// Read before writing, since after the write the old content is gone.
 	before := r.snapshot(path)
+	if r.BeforeModify != nil {
+		r.BeforeModify(r.rel(path), path)
+	}
 
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return Result{}, fmt.Errorf("create the folder for %s: check the permissions on the project", args.Path)
