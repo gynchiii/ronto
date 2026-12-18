@@ -69,19 +69,19 @@ func (o Offer) Knows(name string) bool {
 // Every mode sends the same tools, so a mode switch leaves the head of the
 // prompt as it was; a call outside the mode's list is answered, not run.
 var modeTools = map[config.WorkMode][]string{
-	config.WorkPlan: {"read", "read_image", "grep", "web_search", "ask_user_question",
+	config.WorkPlan: {"read", "read_image", "grep", "web_search", "web_fetch", "ask_user_question",
 		"subagent", "send_message", "write_plan", "exit_plan_mode", "bash", "processes"},
-	config.WorkExecute: {"read", "read_image", "grep", "web_search", "write", "edit",
+	config.WorkExecute: {"read", "read_image", "grep", "web_search", "web_fetch", "write", "edit",
 		"remember", "schedule", "todo_write", "ask_user_question", "subagent", "send_message", "bash", "processes"},
 }
 
 // setTools is the fixed list each harness toolset offers. A set outside it is
 // a call that is answered rather than run, whatever the mode.
 var setTools = map[config.Toolset][]string{
-	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "remember", "schedule", "todo_write",
+	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "web_fetch", "write", "edit", "remember", "schedule", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"},
 	config.ToolsetMinimal:  {"read", "write", "edit", "bash", "processes"},
-	config.ToolsetReadOnly: {"read", "read_image", "grep", "web_search", "ask_user_question"},
+	config.ToolsetReadOnly: {"read", "read_image", "grep", "web_search", "web_fetch", "ask_user_question"},
 }
 
 // linked are tools that only work together.
@@ -276,6 +276,20 @@ func buildSchemas() []llm.Tool {
 					"since":   map[string]any{"type": "string", "description": "Only pages published on or after this date, YYYY-MM-DD."},
 				},
 				"required":             []string{"query"},
+				"additionalProperties": false,
+			}),
+		}},
+		{Type: "function", Function: llm.FunctionSpec{
+			Name:        "web_fetch",
+			Description: prompts.ToolWebFetch(),
+			Parameters: mustSchema(map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"url":   map[string]any{"type": "string", "description": "The http:// or https:// URL to fetch."},
+					"chars": map[string]any{"type": "integer", "description": "Maximum characters to return. Default 8000, maximum 32000.", "minimum": 1},
+					"raw":   map[string]any{"type": "boolean", "description": "Return the raw body instead of extracting text from HTML. Default false."},
+				},
+				"required":             []string{"url"},
 				"additionalProperties": false,
 			}),
 		}},

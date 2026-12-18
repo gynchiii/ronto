@@ -2221,7 +2221,7 @@ type outcome struct {
 
 // readTools read and change nothing, so a run of them in one reply can go at
 // once.
-var readTools = map[string]bool{"read": true, "read_image": true, "grep": true, "web_search": true}
+var readTools = map[string]bool{"read": true, "read_image": true, "grep": true, "web_search": true, "web_fetch": true}
 
 // readsOnly reports whether a tool only reads: a built-in one on the list, or
 // an MCP tool whose server the user marked read only.
@@ -2325,6 +2325,8 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 			res, err = runner.Find(ctx, args)
 		case "web_search":
 			res, err = runner.WebSearch(ctx, args)
+		case "web_fetch":
+			res, err = runner.WebFetch(ctx, args)
 		case "write":
 			res, err = runner.WriteFile(ctx, args)
 		case "edit":
@@ -2371,7 +2373,7 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 				res, err = runner.CallMCP(ctx, call.Function.Name, args)
 				break
 			}
-			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, write, edit, bash, processes, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent or send_message", call.Function.Name)
+			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, web_fetch, write, edit, bash, processes, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent or send_message", call.Function.Name)
 		}
 		if err != nil {
 			// The flag is what lets the row say the call failed, since only
@@ -2640,6 +2642,10 @@ func permissionRecord(call llm.ToolCall) (*store.PermissionRecord, error) {
 		var args tools.WebSearchArgs
 		err = tools.DecodeArgs(name, raw, &args)
 		r.Command = args.Query
+	case "web_fetch":
+		var args tools.WebFetchArgs
+		err = tools.DecodeArgs(name, raw, &args)
+		r.Command = args.URL
 	case "remember":
 		var args tools.RememberArgs
 		err = tools.DecodeArgs(name, raw, &args)

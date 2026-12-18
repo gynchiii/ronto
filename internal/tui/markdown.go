@@ -575,6 +575,11 @@ func formatToolCall(name, rawArgs string) (label, summary, detail string) {
 				summary = `"` + q + `"`
 			}
 		}
+	case name == "web_fetch":
+		label = "fetch"
+		if parsed {
+			summary = str("url")
+		}
 	case name == "subagent":
 		label = "agent"
 		if parsed {

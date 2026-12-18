@@ -12,11 +12,11 @@ Status: Done.
 
 ## Phase 2: Local web search and fetch
 
-Status: Planned.
+Status: Done.
 
-- Add a `searxng` provider in `internal/search/` (local JSON endpoint configured under `~/.ronto`), keeping `exa` as an optional provider.
-- Add a `web_fetch` tool in `internal/tools/` with HTML-to-text extraction, strict character budgets, and an optional hook to a local headless browser bridge (such as `webd`) for JS-only pages.
-- Register `web_fetch` in `internal/tools/schemas.go` and document it in `internal/prompts/tool_web_fetch.md`.
+- Added a `searxng` provider in `internal/search/` (local JSON endpoint configured under `~/.ronto`, no API key required), keeping `exa` as an optional provider.
+- Added a `web_fetch` tool in `internal/tools/` with pure-stdlib HTML-to-text extraction, strict character budgets, binary rejection, and JS-shell detection.
+- Registered `web_fetch` in `internal/tools/schemas.go`, `internal/perms/`, `internal/agent/`, `internal/tui/`, and `internal/prompts/tool_web_fetch.md`.
 
 ## Phase 3: Deterministic gates and TUI workflows
 

@@ -564,7 +564,7 @@ func TestLooksBinary(t *testing.T) {
 
 func TestSchemasMatchTheDescriptions(t *testing.T) {
 	s := Schemas(Offer{Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true, Schedule: true})
-	names := []string{"read", "read_image", "grep", "web_search", "write", "edit", "remember", "schedule", "todo_write",
+	names := []string{"read", "read_image", "grep", "web_search", "web_fetch", "write", "edit", "remember", "schedule", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"}
 	if len(s) != len(names) {
 		t.Fatalf("got %d schemas, want %d", len(s), len(names))
@@ -1260,7 +1260,7 @@ func TestSchemasFollowTheOffer(t *testing.T) {
 		}
 		return out
 	}
-	base := []string{"read", "read_image", "grep", "write", "edit", "todo_write", "bash", "processes"}
+	base := []string{"read", "read_image", "grep", "web_fetch", "write", "edit", "todo_write", "bash", "processes"}
 	optional := map[string]Offer{
 		"ask_user_question": {Mode: config.WorkExecute, Ask: true},
 		"subagent":          {Mode: config.WorkExecute, Agents: true},
