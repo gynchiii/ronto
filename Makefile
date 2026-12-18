@@ -9,12 +9,15 @@ LDFLAGS := -s -w \
 	-X main.commit=$(COMMIT) \
 	-X main.date=$(DATE)
 
-.PHONY: all build test fmt vet check clean run
+.PHONY: all build build-eval test fmt vet check clean run
 
 all: build
 
 build:
 	CGO_ENABLED=0 go build $(BUILDFLAGS) -ldflags '$(LDFLAGS)' -o $(BINARY) ./cmd/ronto
+
+build-eval:
+	CGO_ENABLED=0 go build $(BUILDFLAGS) -ldflags '$(LDFLAGS)' -o ronto-eval ./cmd/ronto-eval
 
 test:
 	go test -race ./...
@@ -31,4 +34,4 @@ run: build
 	./$(BINARY)
 
 clean:
-	rm -f $(BINARY)
+	rm -f $(BINARY) ronto-eval
