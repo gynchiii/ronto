@@ -50,6 +50,9 @@ type Runner struct {
 	// disk, receiving the project-relative path and resolved absolute path.
 	BeforeModify func(relPath, absPath string)
 
+	// DisableDiagnostics turns off automatic post-edit syntax checks.
+	DisableDiagnostics bool
+
 	// Hidden is the harness's own state directory, which no tool reaches even
 	// when the project contains it: it holds the token and the allowlist.
 	Hidden string

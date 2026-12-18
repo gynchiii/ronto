@@ -658,10 +658,10 @@ func TestReplaceInFileChangesOneRun(t *testing.T) {
 	base := t.TempDir()
 	r := testRoot(t, base)
 	target := filepath.Join(base, "hub.go")
-	os.WriteFile(target, []byte("one\ntwo\nthree\n"), 0o640)
+	os.WriteFile(target, []byte("package hub\nvar two = 2\nvar three = 3\n"), 0o640)
 
 	res, err := r.ReplaceInFile(context.Background(),
-		json.RawMessage(`{"path":"hub.go","old_string":"two","new_string":"TWO"}`))
+		json.RawMessage(`{"path":"hub.go","old_string":"var two = 2","new_string":"var TWO = 2"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -672,7 +672,7 @@ func TestReplaceInFileChangesOneRun(t *testing.T) {
 		t.Errorf("meta = %v", res.Meta)
 	}
 	got, _ := os.ReadFile(target)
-	if string(got) != "one\nTWO\nthree\n" {
+	if string(got) != "package hub\nvar TWO = 2\nvar three = 3\n" {
 		t.Errorf("file = %q", got)
 	}
 	info, _ := os.Stat(target)

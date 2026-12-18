@@ -133,10 +133,18 @@ func (r *Runner) ReplaceInFile(ctx context.Context, raw json.RawMessage) (Result
 	if len(failed) > 0 {
 		out += "\nnot applied:\n" + strings.Join(failed, "\n")
 	}
+	meta := lineCounts(before, updated)
+	if diag, n := r.checkFileDiagnostics(ctx, r.rel(path), path, []byte(updated)); n > 0 {
+		out += "\n" + diag
+		if meta == nil {
+			meta = map[string]any{}
+		}
+		meta["diagnostics"] = n
+	}
 	return Result{
 		Output: out,
 		Bytes:  len(updated),
-		Meta:   lineCounts(before, updated),
+		Meta:   meta,
 	}, nil
 }
 
