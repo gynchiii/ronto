@@ -1450,27 +1450,42 @@ func dashWave(p int, th Theme) string {
 	return th.Muted
 }
 
-// renderDashedBottom draws the bottom dashed border. When idle or waiting it
-// renders in one flat tone; during active turns or background shells a pulse
+// renderDashedBottom draws the bottom dashed border using alternating "─ "
+// segments so each horizontal dash matches the stroke weight and length of the
+// vertical "╎" left border. During active turns or background shells a pulse
 // travels smoothly from left to right continuing from the left dashed border.
 func renderDashedBottom(m Model, phase, startStep, width int, th Theme) string {
 	animated := m.Status == "thinking" || m.Status == "running" ||
 		m.Status == "streaming" || m.Status == "loading" || m.Status == "compacting" ||
 		((m.Status == "" || m.Status == "idle") && m.RunningProcs > 0)
 	if !animated {
-		return dashedTone(m, phase, startStep, th) + strings.Repeat("╌", width)
+		var b strings.Builder
+		b.Grow(width*3 + 16)
+		b.WriteString(dashedTone(m, phase, startStep, th))
+		for i := 0; i < width; i++ {
+			if i%2 == 0 {
+				b.WriteString("─")
+			} else {
+				b.WriteByte(' ')
+			}
+		}
+		return b.String()
 	}
-	const seg = 3
+	const seg = 4
 	var b strings.Builder
 	b.Grow(width * 8)
 	lastCol := ""
 	for i := 0; i < width; i++ {
+		if i%2 == 1 {
+			b.WriteByte(' ')
+			continue
+		}
 		col := dashedTone(m, phase, startStep+i/seg, th)
 		if col != lastCol {
 			b.WriteString(col)
 			lastCol = col
 		}
-		b.WriteString("╌")
+		b.WriteString("─")
 	}
 	return b.String()
 }
