@@ -23,11 +23,19 @@ import (
 // never detected, for the reason in the package comment.
 type Name string
 
-// NameExa is the only provider there is.
-const NameExa Name = "exa"
+// Provider names supported by this package.
+const (
+	NameExa     Name = "exa"
+	NameSearXNG Name = "searxng"
+)
 
 // Names is every provider there is.
-var Names = []Name{NameExa}
+var Names = []Name{NameExa, NameSearXNG}
+
+// RequiresKey reports whether a provider requires an API key to run searches.
+func RequiresKey(n Name) bool {
+	return n == NameExa
+}
 
 // ValidName reports whether s is a provider name.
 func ValidName(s string) bool {
@@ -44,6 +52,8 @@ func DefaultURL(n Name) string {
 	switch n {
 	case NameExa:
 		return "https://api.exa.ai"
+	case NameSearXNG:
+		return "http://127.0.0.1:8080"
 	}
 	return ""
 }
@@ -117,12 +127,14 @@ func NewProviders() *Providers {
 // For builds the provider the name names, or refuses one it does not know.
 // An empty address takes the provider's default.
 func (p *Providers) For(n Name, baseURL, apiKey string) (Provider, error) {
+	if baseURL == "" {
+		baseURL = DefaultURL(n)
+	}
 	switch n {
 	case NameExa:
-		if baseURL == "" {
-			baseURL = DefaultURL(n)
-		}
 		return &exa{baseURL: baseURL, key: apiKey, http: p.HTTP}, nil
+	case NameSearXNG:
+		return &searxng{baseURL: baseURL, key: apiKey, http: p.HTTP}, nil
 	}
 	return nil, errors.New("no provider named " + string(n))
 }

@@ -742,8 +742,9 @@ func TestSearchDefaults(t *testing.T) {
 		d.Search.MaxChars != DefaultSearchMaxChars || d.Search.Timeout != DefaultSearchTimeout {
 		t.Errorf("search defaults = %+v", d.Search)
 	}
-	if len(d.Search.Accounts) != 1 || d.Search.Accounts[0].Name != "exa" ||
-		d.Search.Accounts[0].URL != "https://api.exa.ai" || d.Search.Accounts[0].Key != "" {
+	if len(d.Search.Accounts) != 2 ||
+		d.Search.Accounts[0].Name != "exa" || d.Search.Accounts[0].URL != "https://api.exa.ai" || d.Search.Accounts[0].Key != "" ||
+		d.Search.Accounts[1].Name != "searxng" || d.Search.Accounts[1].URL != "http://127.0.0.1:8080" || d.Search.Accounts[1].Key != "" {
 		t.Errorf("search accounts = %+v", d.Search.Accounts)
 	}
 	if d.Search.Enabled() {
@@ -795,9 +796,10 @@ func TestResolveSearchBackfillsEveryProvider(t *testing.T) {
 	if len(notes) != 1 || !strings.Contains(notes[0], "dropped") {
 		t.Errorf("notes = %v, want the unknown account dropped once", notes)
 	}
-	if len(c.Search.Accounts) != 1 || c.Search.Accounts[0].Name != "exa" ||
-		c.Search.Accounts[0].URL != "https://api.exa.ai" {
-		t.Errorf("accounts = %+v, want exa backfilled at its default", c.Search.Accounts)
+	if len(c.Search.Accounts) != 2 ||
+		c.Search.Accounts[0].Name != "exa" || c.Search.Accounts[0].URL != "https://api.exa.ai" ||
+		c.Search.Accounts[1].Name != "searxng" || c.Search.Accounts[1].URL != "http://127.0.0.1:8080" {
+		t.Errorf("accounts = %+v, want exa and searxng backfilled at their defaults", c.Search.Accounts)
 	}
 }
 
@@ -848,7 +850,7 @@ func TestSearchRoundTripKeepsTheKey(t *testing.T) {
 		written.Search.MaxChars != 8000 || written.Search.TimeoutS != 30 {
 		t.Errorf("written = %+v", written.Search)
 	}
-	if len(written.Search.Providers) != 1 || written.Search.Providers[0].Key != "sk-exa" {
+	if len(written.Search.Providers) != 2 || written.Search.Providers[0].Key != "sk-exa" {
 		t.Errorf("written providers = %+v, want the key kept", written.Search.Providers)
 	}
 
@@ -872,6 +874,12 @@ func TestSearchEnabledNeedsAKey(t *testing.T) {
 	}}.Resolve(d)
 	if !c2.Search.Enabled() {
 		t.Error("a named provider with a key is on")
+	}
+	c3, _ := File{Search: &FileSearch{
+		Provider: ptr("searxng"),
+	}}.Resolve(d)
+	if !c3.Search.Enabled() {
+		t.Error("searxng should be enabled with its default address and no key")
 	}
 }
 

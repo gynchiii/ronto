@@ -1465,8 +1465,8 @@ func TestTheToolsDebugView(t *testing.T) {
 	f := newFixture(t)
 	body := decode(t, f.do(t, "GET", "/api/tools", nil))
 	list, _ := body["tools"].([]any)
-	if len(list) != 16 {
-		t.Fatalf("the view lists %d tools, want 16", len(list))
+	if len(list) != 17 {
+		t.Fatalf("the view lists %d tools, want 17", len(list))
 	}
 	sent, _ := body["sent"].(map[string]any)
 	minimal, _ := sent["minimal"].([]any)
@@ -1482,7 +1482,7 @@ func TestTheToolsDebugView(t *testing.T) {
 		t.Errorf("the minimal prompt names a tool it does not send: %q", p)
 	}
 	p, _ = prompts["full"].(string)
-	if !strings.Contains(p, "Tools: read, read_image, grep, web_search, write, edit, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.") {
+	if !strings.Contains(p, "Tools: read, read_image, grep, web_search, web_fetch, write, edit, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.") {
 		t.Errorf("the full prompt does not name every tool: %q", p)
 	}
 }
@@ -2613,16 +2613,20 @@ func TestStateCarriesTheSearchBlock(t *testing.T) {
 		t.Errorf("limits = %v, want the defaults", s)
 	}
 	known, _ := s["known"].([]any)
-	if len(known) != 1 || known[0] != "exa" {
+	if len(known) != 2 || known[0] != "exa" || known[1] != "searxng" {
 		t.Errorf("known = %v", known)
 	}
 	providers, _ := s["providers"].([]any)
-	if len(providers) != 1 {
+	if len(providers) != 2 {
 		t.Fatalf("providers = %v", providers)
 	}
 	p, _ := providers[0].(map[string]any)
 	if p["name"] != "exa" || p["url"] != "https://api.exa.ai" || p["key"] != "" {
 		t.Errorf("provider = %v, want exa at its default with no key", p)
+	}
+	p2, _ := providers[1].(map[string]any)
+	if p2["name"] != "searxng" || p2["url"] != "http://127.0.0.1:8080" || p2["key"] != "" {
+		t.Errorf("provider[1] = %v, want searxng at its default with no key", p2)
 	}
 }
 
