@@ -286,8 +286,15 @@ func TestWritePlanMergesSections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(res.Output, "wrote title, steps") || !strings.Contains(res.Output, "still empty: goal, code, tests, validation, migration, risks, execution") {
+	if !strings.Contains(res.Output, "wrote title, steps") ||
+		!strings.Contains(res.Output, "ignored unknown section(s): extra") ||
+		!strings.Contains(res.Output, "still empty: goal, code, tests, validation, migration, risks, execution") {
 		t.Errorf("result = %q", res.Output)
+	}
+	if _, err := h.engine.writePlan(s, []byte(`{"approach":"use sql"}`)); err == nil ||
+		!strings.Contains(err.Error(), "unknown section(s) approach") ||
+		!strings.Contains(err.Error(), "goal (includes approach)") {
+		t.Errorf("unknown-only call err = %v", err)
 	}
 	res, err = h.engine.writePlan(s, []byte(`{"goal":"g","code":["c"],"tests":["t"],"validation":["v"],"migration":"None","risks":["r"],"execution":[{"agent":0,"label":"Whole change","goal":"All of it in a.go"}]}`))
 	if err != nil {
