@@ -117,6 +117,7 @@ type Summary struct {
 	TotalToolErrors   int
 	DiagnosticsCaught int
 	RepeatWarnings    int
+	DedicatedEditRuns int
 	PromptTokens      int
 	CachedTokens      int
 	CompletionTokens  int
@@ -445,6 +446,9 @@ func Summarize(runs []RunResult) Summary {
 		s.TotalToolErrors += r.ToolErrors
 		s.DiagnosticsCaught += r.DiagnosticsCaught
 		s.RepeatWarnings += r.RepeatWarnings
+		if r.ToolsByName["edit"]+r.ToolsByName["write"] > 0 {
+			s.DedicatedEditRuns++
+		}
 		s.PromptTokens += r.PromptTokens
 		s.CachedTokens += r.CachedTokens
 		s.CompletionTokens += r.CompletionTokens
@@ -483,6 +487,7 @@ func FormatCompare(baseLabel string, base Summary, candLabel string, cand Summar
 	fmt.Fprintf(&b, "Avg tool calls         %7.1f     %7.1f     %+7.1f\n", base.AvgToolCalls, cand.AvgToolCalls, cand.AvgToolCalls-base.AvgToolCalls)
 	fmt.Fprintf(&b, "Tool errors            %7d     %7d     %+7d\n", base.TotalToolErrors, cand.TotalToolErrors, cand.TotalToolErrors-base.TotalToolErrors)
 	fmt.Fprintf(&b, "Diagnostics caught     %7d     %7d     %+7d\n", base.DiagnosticsCaught, cand.DiagnosticsCaught, cand.DiagnosticsCaught-base.DiagnosticsCaught)
+	fmt.Fprintf(&b, "Runs using edit/write  %4d/%-2d     %4d/%-2d     %+7d\n", base.DedicatedEditRuns, base.Runs, cand.DedicatedEditRuns, cand.Runs, cand.DedicatedEditRuns-base.DedicatedEditRuns)
 	fmt.Fprintf(&b, "KV cache hit rate      %6.1f%%     %6.1f%%     %+6.1f%%\n", base.CacheHitPct, cand.CacheHitPct, cand.CacheHitPct-base.CacheHitPct)
 	fmt.Fprintf(&b, "Avg duration (ms)      %7.0f     %7.0f     %+7.0f\n", base.AvgDurationMs, cand.AvgDurationMs, cand.AvgDurationMs-base.AvgDurationMs)
 
