@@ -28,8 +28,8 @@ Status: Done.
 
 ## Phase 4: Local Meta-Harness evaluation loop
 
-Status: Planned.
+Status: Done.
 
-- Separate evaluation runner (`internal/eval` / `cmd/ronto-eval`, kept out of the main `./ronto` binary) with 8 to 12 real coding, refactoring, and debugging tasks graded by deterministic checks (tests, exit codes, diffs).
-- Record full JSONL traces per run (tool calls, repeat warnings, parse errors, token fill, cache reuse, pass/fail per criterion) against local models.
-- Promote harness changes only when measured pass rate improves or token/latency cost drops without regressions.
+- Separate evaluation runner (`internal/eval`, `cmd/ronto-eval`, built via `make build-eval` and kept out of the main `./ronto` binary) with 8 real coding, debugging, refactoring, JSON migration, concurrency, and shell tasks graded purely by deterministic checks.
+- Records JSONL traces (`~/.ronto/eval/<run-id>.jsonl`) per task and trial with all-pass rate, pooled criterion pass rate, tool calls, diagnostics caught, repeat warnings, KV-cache hit rate, and compact transcript steps.
+- Includes `ronto-eval compare <base.jsonl> <cand.jsonl>` for side-by-side harness iteration without subjective judges.
