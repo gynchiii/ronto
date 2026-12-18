@@ -32,10 +32,7 @@ func run(argv []string) error {
 	}
 	switch argv[0] {
 	case "list":
-		for _, t := range eval.DefaultSuite() {
-			fmt.Printf("%-24s [%-15s] %s (%d criteria)\n", t.ID, t.Category, t.Title, len(t.Criteria))
-		}
-		return nil
+		return listCmd(argv[1:])
 	case "run":
 		return runCmd(argv[1:])
 	case "compare":
@@ -52,10 +49,30 @@ func printUsage() {
 	fmt.Print(`ronto-eval: Deterministic benchmark and JSONL trace runner for Ronto.
 
 Usage:
-  ronto-eval list                                 List all benchmark tasks
+  ronto-eval list [-suite default|hard|all]       List benchmark tasks
   ronto-eval run [flags]                          Run tasks against a model server
   ronto-eval compare <base.jsonl> <cand.jsonl>    Compare two trace files
 `)
+}
+
+func listCmd(argv []string) error {
+	var suite string
+	fs := flag.NewFlagSet("ronto-eval list", flag.ContinueOnError)
+	fs.StringVar(&suite, "suite", "default", "Task suite: default, hard or all")
+	if err := fs.Parse(argv); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	tasks, err := eval.SuiteByName(suite)
+	if err != nil {
+		return err
+	}
+	for _, t := range tasks {
+		fmt.Printf("%-28s [%-15s] %s (%d criteria)\n", t.ID, t.Category, t.Title, len(t.Criteria))
+	}
+	return nil
 }
 
 func runCmd(argv []string) error {
@@ -66,6 +83,7 @@ func runCmd(argv []string) error {
 		protocol string
 		model    string
 		effort   string
+		suite    string
 		taskList string
 		outPath  string
 		trials   int
@@ -79,7 +97,8 @@ func runCmd(argv []string) error {
 	fs.StringVar(&protocol, "protocol", "", "Protocol: llamacpp, chat, responses, basalt (defaults to active agent)")
 	fs.StringVar(&model, "model", "", "Model id (defaults to active agent in config.json)")
 	fs.StringVar(&effort, "effort", "", "Reasoning effort preset (defaults to active agent)")
-	fs.StringVar(&taskList, "tasks", "", "Comma-separated task ids to run (default all)")
+	fs.StringVar(&suite, "suite", "default", "Task suite: default, hard or all")
+	fs.StringVar(&taskList, "tasks", "", "Comma-separated task ids to run (default all in suite)")
 	fs.StringVar(&outPath, "out", "", "JSONL output file (default ~/.ronto/eval/<run-id>.jsonl)")
 	fs.IntVar(&trials, "trials", 1, "Number of trials per task")
 	fs.IntVar(&timeoutS, "timeout", 180, "Per-task timeout in seconds")
@@ -129,7 +148,10 @@ func runCmd(argv []string) error {
 		trials = 1
 	}
 
-	tasks := eval.DefaultSuite()
+	tasks, err := eval.SuiteByName(suite)
+	if err != nil {
+		return err
+	}
 	if strings.TrimSpace(taskList) != "" {
 		want := map[string]bool{}
 		for _, id := range strings.Split(taskList, ",") {
