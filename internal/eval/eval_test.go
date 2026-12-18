@@ -17,9 +17,12 @@ import (
 )
 
 func TestDefaultSuiteFixturesStartFailing(t *testing.T) {
-	suite := DefaultSuite()
-	if len(suite) < 8 {
-		t.Fatalf("suite has %d tasks, want at least 8", len(suite))
+	suite, err := SuiteByName("all")
+	if err != nil {
+		t.Fatalf("SuiteByName(all): %v", err)
+	}
+	if len(suite) < 14 {
+		t.Fatalf("all suite has %d tasks, want at least 14", len(suite))
 	}
 	seen := map[string]bool{}
 	for _, task := range suite {
