@@ -1019,6 +1019,19 @@ func (s *Server) postCompact(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, map[string]any{"state": string(agent.StateCompacting)})
 }
 
+func (s *Server) postUndo(w http.ResponseWriter, r *http.Request) {
+	sess, ok := s.session(w, r)
+	if !ok {
+		return
+	}
+	res, err := s.engine.Undo(sess.ID)
+	if err != nil {
+		writeEngineError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (s *Server) postPermission(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var body struct {
@@ -1251,7 +1264,8 @@ func writeEngineError(w http.ResponseWriter, err error) {
 	case errors.Is(err, agent.ErrSteerGone):
 		writeError(w, http.StatusGone, err.Error())
 	case errors.Is(err, agent.ErrBusy), errors.Is(err, agent.ErrNotLast),
-		errors.Is(err, agent.ErrCompacting), errors.Is(err, agent.ErrTooShort), errors.Is(err, agent.ErrNoShell):
+		errors.Is(err, agent.ErrCompacting), errors.Is(err, agent.ErrTooShort),
+		errors.Is(err, agent.ErrNoShell), errors.Is(err, agent.ErrNothingToUndo):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, agent.ErrNotFound):
 		writeError(w, http.StatusNotFound, err.Error())

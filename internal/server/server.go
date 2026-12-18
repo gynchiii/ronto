@@ -151,6 +151,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/{id}/steers/{steer}/now", s.postSteerNow)
 	mux.HandleFunc("POST /api/sessions/{id}/steers/{steer}/move", s.postSteerMove)
 	mux.HandleFunc("POST /api/sessions/{id}/compact", s.postCompact)
+	mux.HandleFunc("POST /api/sessions/{id}/undo", s.postUndo)
 	mux.HandleFunc("GET /api/agents", s.listAgents)
 	mux.HandleFunc("POST /api/agents", s.createAgent)
 	mux.HandleFunc("POST /api/agents/probe", s.probeAgent)

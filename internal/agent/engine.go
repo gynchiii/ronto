@@ -1459,6 +1459,9 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 	runner.Hide(e.cfg.Paths().Home)
 	runner.Seen = s.seen
 	runner.SpillTo(e.store.SpillDir(s.ID))
+	undoRec := newTurnUndo(e.store.UndoDir(s.ID))
+	runner.BeforeModify = undoRec.Record
+	defer undoRec.Commit()
 	if e.mcp != nil {
 		runner.MCP = e.mcp
 	}

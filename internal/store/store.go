@@ -417,6 +417,13 @@ func (s *Sessions) SpillDir(id string) string {
 	return filepath.Join(s.filesDir(id), "spill")
 }
 
+// UndoDir holds per-turn pre-edit file snapshots for /undo rewind. It lives
+// inside the session's side folder under ~/.ronto so nothing is written into
+// the project directory.
+func (s *Sessions) UndoDir(id string) string {
+	return filepath.Join(s.filesDir(id), "undo")
+}
+
 func (s *Sessions) Delete(id string) error {
 	lock := s.lockFor(id)
 	lock.Lock()

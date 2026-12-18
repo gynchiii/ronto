@@ -116,6 +116,9 @@ func (r *Runner) ReplaceInFile(ctx context.Context, raw json.RawMessage) (Result
 	if crlf {
 		updated = strings.ReplaceAll(updated, "\n", "\r\n")
 	}
+	if r.BeforeModify != nil {
+		r.BeforeModify(r.rel(path), path)
+	}
 	if err := config.WriteAtomicNoSync(path, []byte(updated), info.Mode().Perm()); err != nil {
 		return Result{}, fmt.Errorf("write %s: %s", args.Path, err)
 	}
