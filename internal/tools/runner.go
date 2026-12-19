@@ -41,6 +41,10 @@ type Runner struct {
 	SearchTimeout time.Duration
 	// HTTP is the client web_fetch uses, defaulting to http.DefaultClient.
 	HTTP *http.Client
+	// FetchBridgeURL optionally points to a local headless browser HTTP bridge
+	// used for JavaScript-only pages when render is requested or HTML is empty.
+	FetchBridgeURL string
+	FetchBridgeKey string
 
 	// Seen is what the session has read, which write and edit check a file
 	// against. Nil runs the tools with no such check.
