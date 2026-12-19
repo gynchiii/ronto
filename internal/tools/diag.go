@@ -9,6 +9,7 @@ import (
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -16,23 +17,30 @@ import (
 )
 
 const (
-	diagMaxLines = 6
-	diagTimeout  = 2 * time.Second
+	diagMaxLines       = 6
+	diagTimeout        = 2 * time.Second
+	diagTypeCheckLimit = 3 * time.Second
 )
 
-// checkFileDiagnostics runs fast, read-only syntax verification for supported
-// file extensions immediately after write or edit. It never writes files into
-// the project and returns an empty string when the file parses cleanly or has
-// an unsupported extension.
+// checkFileDiagnostics runs fast, read-only syntax and lightweight type
+// verification for supported extensions immediately after write or edit. It
+// never writes files into the project and returns empty output when clean.
 func (r *Runner) checkFileDiagnostics(ctx context.Context, relPath, absPath string, content []byte) (string, int) {
 	if r.DisableDiagnostics || len(content) == 0 {
 		return "", 0
 	}
 	ext := strings.ToLower(filepath.Ext(relPath))
+	kind := "syntax"
 	var issues []string
 	switch ext {
 	case ".go":
 		issues = checkGoSyntax(relPath, content)
+		if len(issues) == 0 {
+			if typeIssues := r.checkGoPackageVet(ctx, relPath, absPath); len(typeIssues) > 0 {
+				issues = typeIssues
+				kind = "check"
+			}
+		}
 	case ".json":
 		issues = checkJSONSyntax(relPath, content)
 	case ".sh", ".bash":
@@ -41,6 +49,11 @@ func (r *Runner) checkFileDiagnostics(ctx context.Context, relPath, absPath stri
 		issues = checkPythonSyntax(ctx, relPath, absPath)
 	case ".js", ".mjs", ".cjs":
 		issues = checkNodeSyntax(ctx, relPath, absPath)
+	case ".ts", ".tsx":
+		if tsIssues := r.checkTypeScriptFile(ctx, relPath, absPath); len(tsIssues) > 0 {
+			issues = tsIssues
+			kind = "check"
+		}
 	default:
 		return "", 0
 	}
@@ -55,7 +68,7 @@ func (r *Runner) checkFileDiagnostics(ctx context.Context, relPath, absPath stri
 	if total == 1 {
 		noun = "issue"
 	}
-	return fmt.Sprintf("diagnostics (%d syntax %s in %s):\n%s", total, noun, relPath, strings.Join(issues, "\n")), total
+	return fmt.Sprintf("diagnostics (%d %s %s in %s):\n%s", total, kind, noun, relPath, strings.Join(issues, "\n")), total
 }
 
 func checkGoSyntax(relPath string, src []byte) []string {
@@ -73,6 +86,133 @@ func checkGoSyntax(relPath string, src []byte) []string {
 		return out
 	}
 	return []string{err.Error()}
+}
+
+// checkGoPackageVet runs a bounded `go vet` on the edited file's package when
+// the file belongs to a Go module inside the project root, catching type errors
+// and vet issues without spawning a persistent language server.
+func (r *Runner) checkGoPackageVet(ctx context.Context, relPath, absPath string) []string {
+	modDir := findUpToRoot(filepath.Dir(absPath), r.Root, "go.mod")
+	if modDir == "" {
+		return nil
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		return nil
+	}
+	pkgRel, err := filepath.Rel(modDir, filepath.Dir(absPath))
+	if err != nil {
+		return nil
+	}
+	pkgArg := "."
+	if pkgRel != "." {
+		pkgArg = "./" + filepath.ToSlash(pkgRel)
+	}
+
+	cctx, cancel := context.WithTimeout(ctx, diagTypeCheckLimit)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, goBin, "vet", pkgArg)
+	cmd.Dir = modDir
+	cmd.Env = append(cmd.Environ(), plainEnv...)
+	var combined bytes.Buffer
+	cmd.Stdout = &combined
+	cmd.Stderr = &combined
+	if err := cmd.Run(); err == nil || cctx.Err() != nil {
+		return nil
+	}
+	return parseGoVetOutput(combined.String(), modDir, r.Root)
+}
+
+func parseGoVetOutput(raw, modDir, root string) []string {
+	var out []string
+	for _, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimPrefix(line, "vet: ")
+		if !strings.Contains(line, ".go:") {
+			continue
+		}
+		if root != "" && modDir != "" {
+			line = strings.ReplaceAll(line, root+string(filepath.Separator), "")
+			line = strings.ReplaceAll(line, modDir+string(filepath.Separator), "")
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// checkTypeScriptFile runs a bounded `tsc --noEmit` when tsconfig.json exists
+// and filters diagnostics to the edited file.
+func (r *Runner) checkTypeScriptFile(ctx context.Context, relPath, absPath string) []string {
+	tsDir := findUpToRoot(filepath.Dir(absPath), r.Root, "tsconfig.json")
+	if tsDir == "" {
+		return nil
+	}
+	tscBin := filepath.Join(tsDir, "node_modules", ".bin", "tsc")
+	if _, err := os.Stat(tscBin); err != nil {
+		var lerr error
+		tscBin, lerr = exec.LookPath("tsc")
+		if lerr != nil {
+			return nil
+		}
+	}
+	cctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, tscBin, "--noEmit", "--pretty", "false")
+	cmd.Dir = tsDir
+	cmd.Env = append(cmd.Environ(), plainEnv...)
+	var combined bytes.Buffer
+	cmd.Stdout = &combined
+	cmd.Stderr = &combined
+	if err := cmd.Run(); err == nil || cctx.Err() != nil {
+		return nil
+	}
+	relFromTS, _ := filepath.Rel(tsDir, absPath)
+	relSlash := filepath.ToSlash(relPath)
+	tsSlash := filepath.ToSlash(relFromTS)
+	var out []string
+	for _, line := range strings.Split(combined.String(), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, tsSlash+"(") || strings.HasPrefix(line, relSlash+"(") || strings.HasPrefix(line, absPath+"(") {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+func findUpToRoot(startDir, rootDir, filename string) string {
+	if startDir == "" {
+		return ""
+	}
+	rootClean := ""
+	if rootDir != "" {
+		rootClean = filepath.Clean(rootDir)
+	}
+	cur := filepath.Clean(startDir)
+	for {
+		if info, err := os.Stat(filepath.Join(cur, filename)); err == nil && !info.IsDir() {
+			return cur
+		}
+		if rootClean != "" && cur == rootClean {
+			return ""
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return ""
+		}
+		if rootClean != "" {
+			rel, err := filepath.Rel(rootClean, parent)
+			if err != nil || strings.HasPrefix(rel, "..") {
+				return ""
+			}
+		}
+		cur = parent
+	}
 }
 
 func checkJSONSyntax(relPath string, src []byte) []string {
