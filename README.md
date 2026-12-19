@@ -105,7 +105,8 @@ Nothing is written into a project folder.
   one-shot cadence while the daemon is active.
 
 Full keybindings, slash commands, agent and MCP editors, and theme customisation
-are documented in [`docs/tui.md`](docs/tui.md).
+are documented in [`docs/tui.md`](docs/tui.md). Local model benchmark results
+(Ronto vs OpenCode) are recorded in [`BENCHMARK.md`](BENCHMARK.md).
 
 ## Build from source
 
