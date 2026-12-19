@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"runtime"
 	"slices"
 	"strings"
@@ -1475,6 +1476,14 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 		if p, err := e.searches.For(acc.Name, acc.URL, acc.Key); err == nil {
 			runner.Search = p
 		}
+	}
+	runner.FetchBridgeURL = cfg.Search.FetchBridge
+	if runner.FetchBridgeURL == "" {
+		runner.FetchBridgeURL = strings.TrimSpace(os.Getenv("RONTO_FETCH_BRIDGE"))
+	}
+	runner.FetchBridgeKey = cfg.Search.FetchBridgeKey
+	if runner.FetchBridgeKey == "" {
+		runner.FetchBridgeKey = strings.TrimSpace(os.Getenv("RONTO_FETCH_BRIDGE_KEY"))
 	}
 
 	// The tool call budget for this turn. Zero is no budget at all, so the

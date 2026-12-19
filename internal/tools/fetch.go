@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,9 +25,10 @@ const (
 
 // WebFetchArgs is what web_fetch is asked for.
 type WebFetchArgs struct {
-	URL   string `json:"url"`
-	Chars int    `json:"chars"`
-	Raw   bool   `json:"raw"`
+	URL    string `json:"url"`
+	Chars  int    `json:"chars"`
+	Raw    bool   `json:"raw"`
+	Render bool   `json:"render"`
 }
 
 // WebFetch downloads one HTTP or HTTPS URL and returns readable text within a
@@ -59,6 +61,13 @@ func (r *Runner) WebFetch(ctx context.Context, raw json.RawMessage) (Result, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+
+	if args.Render {
+		if strings.TrimSpace(r.FetchBridgeURL) == "" {
+			return Result{}, errors.New("render requested, but no browser bridge is configured (set search.fetch_bridge in ~/.ronto/config.json or RONTO_FETCH_BRIDGE)")
+		}
+		return r.fetchViaBridge(ctx, parsed.String(), limit)
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {
@@ -114,6 +123,11 @@ func (r *Runner) WebFetch(ctx context.Context, raw json.RawMessage) (Result, err
 		title, content = extractHTMLText(rawText)
 		if len(strings.TrimSpace(content)) < 40 && len(rawText) > 1000 &&
 			(strings.Contains(strings.ToLower(rawText), "<script") || strings.Contains(strings.ToLower(rawText), "<noscript")) {
+			if strings.TrimSpace(r.FetchBridgeURL) != "" {
+				if bridged, berr := r.fetchViaBridge(ctx, finalURL, limit); berr == nil {
+					return bridged, nil
+				}
+			}
 			note := "Note: page returned very little readable text and may require JavaScript rendering."
 			if content == "" {
 				content = note
@@ -149,6 +163,114 @@ func (r *Runner) WebFetch(ctx context.Context, raw json.RawMessage) (Result, err
 		meta["title"] = title
 	}
 	return Result{Output: out, Truncated: cut || truncated, Bytes: len(out), Meta: meta}, nil
+}
+
+// fetchViaBridge posts targetURL to a configured local headless browser bridge
+// (such as webd) and extracts readable text from JSON or plain text responses.
+func (r *Runner) fetchViaBridge(ctx context.Context, targetURL string, limit int) (Result, error) {
+	payload, err := json.Marshal(map[string]any{
+		"url":  targetURL,
+		"foto": false,
+	})
+	if err != nil {
+		return Result{}, fmt.Errorf("encode bridge request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSpace(r.FetchBridgeURL), bytes.NewReader(payload))
+	if err != nil {
+		return Result{}, fmt.Errorf("build bridge request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/plain;q=0.9")
+	if r.FetchBridgeKey != "" {
+		req.Header.Set("Authorization", "Bearer "+r.FetchBridgeKey)
+	}
+
+	client := r.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return Result{}, fmt.Errorf("browser bridge %s: %w", r.FetchBridgeURL, err)
+	}
+	defer resp.Body.Close()
+
+	rawBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchBodyBytes))
+	if err != nil {
+		return Result{}, fmt.Errorf("read browser bridge response: %w", err)
+	}
+	if resp.StatusCode >= http.StatusBadRequest {
+		msg := strings.TrimSpace(string(rawBytes))
+		if len(msg) > 240 {
+			msg = msg[:240]
+		}
+		if msg != "" {
+			return Result{}, fmt.Errorf("browser bridge returned %s: %s", resp.Status, msg)
+		}
+		return Result{}, fmt.Errorf("browser bridge returned %s", resp.Status)
+	}
+
+	title, finalURL, content := parseBridgeBody(rawBytes, targetURL)
+	if strings.TrimSpace(content) == "" {
+		return Result{}, errors.New("browser bridge returned no readable text")
+	}
+
+	cut := false
+	if len(content) > limit {
+		content = trimFetchUTF8(content, limit) + fmt.Sprintf("\n\n[truncated to %d chars]", limit)
+		cut = true
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "URL: %s\n", finalURL)
+	if title != "" {
+		fmt.Fprintf(&b, "Title: %s\n", title)
+	}
+	b.WriteString("\n")
+	b.WriteString(content)
+
+	out, truncated := Truncate(b.String(), r.OutputLimit)
+	meta := map[string]any{
+		"url":    finalURL,
+		"status": resp.StatusCode,
+		"via":    "bridge",
+	}
+	if title != "" {
+		meta["title"] = title
+	}
+	return Result{Output: out, Truncated: cut || truncated, Bytes: len(out), Meta: meta}, nil
+}
+
+func parseBridgeBody(raw []byte, fallbackURL string) (title, finalURL, content string) {
+	finalURL = fallbackURL
+	var obj map[string]any
+	if json.Unmarshal(raw, &obj) != nil {
+		return "", finalURL, strings.TrimSpace(string(raw))
+	}
+	if nested, ok := obj["dados"].(map[string]any); ok {
+		obj = nested
+	} else if nested, ok := obj["data"].(map[string]any); ok {
+		obj = nested
+	}
+	for _, k := range []string{"url", "final_url"} {
+		if s, ok := obj[k].(string); ok && strings.TrimSpace(s) != "" {
+			finalURL = strings.TrimSpace(s)
+			break
+		}
+	}
+	for _, k := range []string{"title", "titulo"} {
+		if s, ok := obj[k].(string); ok && strings.TrimSpace(s) != "" {
+			title = strings.TrimSpace(s)
+			break
+		}
+	}
+	for _, k := range []string{"markdown", "text", "texto", "content", "snapshot", "aria", "body"} {
+		if s, ok := obj[k].(string); ok && strings.TrimSpace(s) != "" {
+			content = strings.TrimSpace(s)
+			break
+		}
+	}
+	return title, finalURL, content
 }
 
 func isBinaryMediaType(mt string) bool {

@@ -125,6 +125,7 @@ func TestDescriptionsSayHowToWriteABoolean(t *testing.T) {
 		{"edit", "replace_all", ToolEdit},
 		{"web_search", "full", ToolWebSearch},
 		{"web_fetch", "raw", ToolWebFetch},
+		{"web_fetch", "render", ToolWebFetch},
 		{"subagent", "wait", ToolSubagent},
 		{"ask_user_question", "multi_select", ToolAskUserQuestion},
 	} {

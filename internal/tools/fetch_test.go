@@ -99,4 +99,56 @@ func TestWebFetchRawAndPlainTextAndBudget(t *testing.T) {
 	if _, err := r.WebFetch(context.Background(), raw); err == nil {
 		t.Fatal("expected file:// scheme rejection")
 	}
+
+	// Explicit render without a configured bridge returns a clear actionable error.
+	raw, _ = json.Marshal(WebFetchArgs{URL: srv.URL + "/spa", Render: true})
+	if _, err := r.WebFetch(context.Background(), raw); err == nil || !strings.Contains(err.Error(), "browser bridge") {
+		t.Fatalf("expected missing bridge error, got %v", err)
+	}
+}
+
+func TestWebFetchBrowserBridgeExplicitAndAutoFallback(t *testing.T) {
+	var bridgeCalls int
+	var gotAuth string
+	bridge := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bridgeCalls++
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"dados":{"titulo":"Rendered SPA","snapshot":"Live rendered dashboard content from headless Chromium."}}`))
+	}))
+	defer bridge.Close()
+
+	spa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte("<html><head><script>" + strings.Repeat("x", 1500) + "</script></head><body><div id=\"app\"></div></body></html>"))
+	}))
+	defer spa.Close()
+
+	r := &Runner{
+		OutputLimit:    16384,
+		HTTP:           spa.Client(),
+		FetchBridgeURL: bridge.URL,
+		FetchBridgeKey: "bridge-secret",
+	}
+
+	// Auto fallback when SPA shell returns no readable HTML.
+	raw, _ := json.Marshal(WebFetchArgs{URL: spa.URL})
+	res, err := r.WebFetch(context.Background(), raw)
+	if err != nil {
+		t.Fatalf("WebFetch auto-fallback: %v", err)
+	}
+	if bridgeCalls != 1 || gotAuth != "Bearer bridge-secret" || res.Meta["via"] != "bridge" ||
+		!strings.Contains(res.Output, "Title: Rendered SPA") || !strings.Contains(res.Output, "Live rendered dashboard content") {
+		t.Fatalf("unexpected auto-fallback result: calls=%d auth=%q meta=%v out=%q", bridgeCalls, gotAuth, res.Meta, res.Output)
+	}
+
+	// Explicit render=true goes directly to bridge.
+	raw, _ = json.Marshal(WebFetchArgs{URL: spa.URL, Render: true})
+	res, err = r.WebFetch(context.Background(), raw)
+	if err != nil {
+		t.Fatalf("WebFetch render=true: %v", err)
+	}
+	if bridgeCalls != 2 || res.Meta["via"] != "bridge" {
+		t.Fatalf("explicit render did not hit bridge: calls=%d meta=%v", bridgeCalls, res.Meta)
+	}
 }
