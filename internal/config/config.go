@@ -64,11 +64,13 @@ type FileAgent struct {
 
 // FileSearch mirrors the search block.
 type FileSearch struct {
-	Provider *string `json:"provider,omitempty"`
-	Paused   *bool   `json:"paused,omitempty"`
-	MaxHits  *int    `json:"max_hits,omitempty"`
-	MaxChars *int    `json:"max_chars,omitempty"`
-	TimeoutS *int    `json:"timeout_s,omitempty"`
+	Provider       *string `json:"provider,omitempty"`
+	Paused         *bool   `json:"paused,omitempty"`
+	MaxHits        *int    `json:"max_hits,omitempty"`
+	MaxChars       *int    `json:"max_chars,omitempty"`
+	TimeoutS       *int    `json:"timeout_s,omitempty"`
+	FetchBridge    *string `json:"fetch_bridge,omitempty"`
+	FetchBridgeKey *string `json:"fetch_bridge_key,omitempty"`
 	// No omitempty, matching Agents: a saved file names every provider.
 	Providers []FileSearchAccount `json:"providers"`
 }
@@ -117,12 +119,14 @@ type Config struct {
 // back does not cost the first one's key. Paused turns search off and keeps
 // the provider named.
 type Search struct {
-	Provider SearchProvider
-	Paused   bool
-	MaxHits  int
-	MaxChars int
-	Timeout  time.Duration
-	Accounts []SearchAccount
+	Provider       SearchProvider
+	Paused         bool
+	MaxHits        int
+	MaxChars       int
+	Timeout        time.Duration
+	FetchBridge    string
+	FetchBridgeKey string
+	Accounts       []SearchAccount
 }
 
 // SearchAccount is one provider's address and credential.
@@ -605,6 +609,14 @@ func (c Config) File() File {
 		TimeoutS:  &sTimeout,
 		Providers: sAccounts,
 	}
+	if c.Search.FetchBridge != "" {
+		fb := c.Search.FetchBridge
+		block.FetchBridge = &fb
+	}
+	if c.Search.FetchBridgeKey != "" {
+		fbk := c.Search.FetchBridgeKey
+		block.FetchBridgeKey = &fbk
+	}
 	projects := c.Projects
 	if projects == nil {
 		projects = []string{}
@@ -855,6 +867,16 @@ func resolveSearch(f *FileSearch, d Search, note func(string)) Search {
 			note("timeout_s " + strconv.Itoa(*f.TimeoutS) + " is outside 1 to " + strconv.Itoa(MaxSearchTimeoutS) + ", using " + strconv.Itoa(int(DefaultSearchTimeout/time.Second)))
 			c.Timeout = d.Timeout
 		}
+	}
+	if f.FetchBridge != nil && strings.TrimSpace(*f.FetchBridge) != "" {
+		if v, ok := ValidAddress(*f.FetchBridge); ok {
+			c.FetchBridge = v
+		} else {
+			note("fetch_bridge " + strconv.Quote(*f.FetchBridge) + " is not an http or https URL with a host, ignoring it")
+		}
+	}
+	if f.FetchBridgeKey != nil {
+		c.FetchBridgeKey = *f.FetchBridgeKey
 	}
 
 	accounts := make([]SearchAccount, 0, len(f.Providers))

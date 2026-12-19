@@ -285,9 +285,10 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"url":   map[string]any{"type": "string", "description": "The http:// or https:// URL to fetch."},
-					"chars": map[string]any{"type": "integer", "description": "Maximum characters to return. Default 8000, maximum 32000.", "minimum": 1},
-					"raw":   map[string]any{"type": "boolean", "description": "Return the raw body instead of extracting text from HTML. Default false."},
+					"url":    map[string]any{"type": "string", "description": "The http:// or https:// URL to fetch."},
+					"chars":  map[string]any{"type": "integer", "description": "Maximum characters to return. Default 8000, maximum 32000.", "minimum": 1},
+					"raw":    map[string]any{"type": "boolean", "description": "Return the raw body instead of extracting text from HTML. Default false."},
+					"render": map[string]any{"type": "boolean", "description": "Render with the configured local browser bridge for JS-only pages. Default false."},
 				},
 				"required":             []string{"url"},
 				"additionalProperties": false,

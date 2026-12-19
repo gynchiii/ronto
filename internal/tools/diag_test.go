@@ -59,3 +59,48 @@ func TestPostEditDiagnosticsCatchGoAndJSONSyntaxErrors(t *testing.T) {
 		t.Fatalf("plain text produced diagnostics: %q", res.Output)
 	}
 }
+
+func TestPostEditDiagnosticsCatchGoTypeErrorsViaVet(t *testing.T) {
+	base := t.TempDir()
+	if err := os.WriteFile(filepath.Join(base, "go.mod"), []byte("module diagtest\n\ngo 1.24\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := testRoot(t, base)
+
+	// Syntactically valid Go with a real type error (calling a map like a function).
+	badType := `package main
+
+func main() {
+	causes := map[string]string{"a": "b"}
+	_ = causes("a")
+}
+`
+	raw, _ := json.Marshal(WriteFileArgs{Path: "main.go", Content: badType})
+	res, err := r.WriteFile(context.Background(), raw)
+	if err != nil {
+		t.Fatalf("WriteFile main.go: %v", err)
+	}
+	if !strings.Contains(res.Output, "diagnostics (") || !strings.Contains(res.Output, "cannot call causes") {
+		t.Fatalf("expected go vet type diagnostic, got: %q", res.Output)
+	}
+	if n, _ := res.Meta["diagnostics"].(int); n < 1 {
+		t.Fatalf("expected diagnostics count in meta, got %v", res.Meta)
+	}
+
+	// Fixing the type error clears diagnostics completely.
+	fixed := `package main
+
+func main() {
+	causes := map[string]string{"a": "b"}
+	_ = causes["a"]
+}
+`
+	raw, _ = json.Marshal(WriteFileArgs{Path: "main.go", Content: fixed})
+	res, err = r.WriteFile(context.Background(), raw)
+	if err != nil {
+		t.Fatalf("WriteFile fixed main.go: %v", err)
+	}
+	if strings.Contains(res.Output, "diagnostics") {
+		t.Fatalf("valid Go module produced diagnostics: %q", res.Output)
+	}
+}
