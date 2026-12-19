@@ -1185,7 +1185,10 @@ func (a *app) edit(k key) (bool, error) {
 			chosen := menu.Items[menu.Cursor]
 			a.mu.Lock()
 			if menu.IsMention {
-				a.input, a.cursor = applyMention(a.input, menu.ReplaceStart, menu.ReplaceEnd, chosen.Fill)
+				// Tab on a folder drills into it without adding a trailing space;
+				// Tab on a file finishes the mention with a space.
+				addSpace := !strings.HasSuffix(chosen.Fill, "/")
+				a.input, a.cursor = applyMention(a.input, menu.ReplaceStart, menu.ReplaceEnd, chosen.Fill, addSpace)
 				a.slashIdx = 0
 				a.slashDismissed = false
 			} else {
@@ -1204,7 +1207,7 @@ func (a *app) edit(k key) (bool, error) {
 			chosen := menu.Items[menu.Cursor]
 			if menu.IsMention {
 				a.mu.Lock()
-				a.input, a.cursor = applyMention(a.input, menu.ReplaceStart, menu.ReplaceEnd, chosen.Fill)
+				a.input, a.cursor = applyMention(a.input, menu.ReplaceStart, menu.ReplaceEnd, chosen.Fill, true)
 				a.slashIdx = 0
 				a.slashDismissed = false
 				a.mu.Unlock()

@@ -13,8 +13,8 @@ const (
 	maxMentionResults = 20
 )
 
-// mentionToken finds an active @file mention ending at rune offset cursor.
-// Email-like tokens (where @ is preceded by a word character) are ignored.
+// mentionToken finds an active @file or @/folder mention ending at rune offset
+// cursor. Email-like tokens (where @ is preceded by a word character) are ignored.
 func mentionToken(input string, cursor int) (start, end int, query string, ok bool) {
 	runes := []rune(input)
 	if cursor < 0 {
@@ -52,15 +52,15 @@ func mentionToken(input string, cursor int) (start, end int, query string, ok bo
 }
 
 // applyMention replaces runes[start:end] with "@relPath" (adding a trailing
-// space when not already followed by whitespace) and returns the updated string
-// and rune cursor position.
-func applyMention(input string, start, end int, relPath string) (string, int) {
+// space when addSpace is true and not already followed by whitespace) and
+// returns the updated string and rune cursor position.
+func applyMention(input string, start, end int, relPath string, addSpace bool) (string, int) {
 	runes := []rune(input)
 	start = clamp(start, 0, len(runes))
 	end = clamp(end, start, len(runes))
-	trail := " "
-	if end < len(runes) && unicode.IsSpace(runes[end]) {
-		trail = ""
+	trail := ""
+	if addSpace && (end >= len(runes) || !unicode.IsSpace(runes[end])) {
+		trail = " "
 	}
 	insert := []rune("@" + relPath + trail)
 	out := make([]rune, 0, len(runes)-(end-start)+len(insert))
@@ -68,7 +68,7 @@ func applyMention(input string, start, end int, relPath string) (string, int) {
 	out = append(out, insert...)
 	out = append(out, runes[end:]...)
 	cur := start + len(insert)
-	if trail == "" && cur < len(out) {
+	if addSpace && trail == "" && cur < len(out) {
 		cur++
 	}
 	return string(out), cur
@@ -82,19 +82,31 @@ func skipMentionDir(name string) bool {
 	return strings.HasPrefix(name, ".") && name != ".github"
 }
 
-// listProjectFiles walks root up to limit files, skipping VCS and build dirs.
+// listProjectFiles walks root up to limit entries (both folders with trailing
+// "/" and files), skipping VCS and build directories.
 func listProjectFiles(root string, limit int) []string {
 	if root == "" || limit <= 0 {
 		return nil
 	}
-	var files []string
+	var entries []string
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
 		if d.IsDir() {
-			if path != root && skipMentionDir(d.Name()) {
+			if path == root {
+				return nil
+			}
+			if skipMentionDir(d.Name()) {
 				return filepath.SkipDir
+			}
+			rel, err := filepath.Rel(root, path)
+			if err != nil {
+				return nil
+			}
+			entries = append(entries, filepath.ToSlash(rel)+"/")
+			if len(entries) >= limit {
+				return fs.SkipAll
 			}
 			return nil
 		}
@@ -102,86 +114,146 @@ func listProjectFiles(root string, limit int) []string {
 		if err != nil {
 			return nil
 		}
-		files = append(files, filepath.ToSlash(rel))
-		if len(files) >= limit {
+		entries = append(entries, filepath.ToSlash(rel))
+		if len(entries) >= limit {
 			return fs.SkipAll
 		}
 		return nil
 	})
-	sort.Strings(files)
-	return files
+	sort.Strings(entries)
+	return entries
 }
 
 type scoredFile struct {
 	path  string
 	score int
+	depth int
 }
 
-// filterFileMentions ranks project files matching query (exact basename prefix,
-// path prefix, substring, or ordered fuzzy subsequence) for the inline popup.
-func filterFileMentions(files []string, query string, limit int) []slashCmd {
-	if len(files) == 0 || limit <= 0 {
+// filterFileMentions ranks project folders and files matching query for the
+// inline @ popup. A leading "/" (e.g. "@/" or "@/tui") filters folders only.
+func filterFileMentions(entries []string, query string, limit int) []slashCmd {
+	if len(entries) == 0 || limit <= 0 {
 		return nil
 	}
-	q := strings.ToLower(strings.TrimSpace(query))
+	rawQ := strings.ToLower(strings.TrimSpace(query))
+	dirsOnly := strings.HasPrefix(rawQ, "/")
+	q := strings.TrimLeft(rawQ, "/")
+
 	var hits []scoredFile
-	for _, f := range files {
+	for _, f := range entries {
+		isDir := strings.HasSuffix(f, "/")
+		if dirsOnly && !isDir {
+			continue
+		}
+		clean := strings.TrimSuffix(f, "/")
+		depth := strings.Count(clean, "/")
 		if q == "" {
-			hits = append(hits, scoredFile{path: f, score: 1})
-			if len(hits) >= limit {
-				break
+			sc := 1
+			if isDir {
+				sc = 2
 			}
+			hits = append(hits, scoredFile{path: f, score: sc, depth: depth})
 			continue
 		}
 		if sc := scoreFileMatch(f, q); sc > 0 {
-			hits = append(hits, scoredFile{path: f, score: sc})
+			hits = append(hits, scoredFile{path: f, score: sc, depth: depth})
 		}
 	}
-	if q != "" {
-		sort.Slice(hits, func(i, j int) bool {
+
+	sort.Slice(hits, func(i, j int) bool {
+		if q == "" {
+			if hits[i].depth != hits[j].depth {
+				return hits[i].depth < hits[j].depth
+			}
 			if hits[i].score != hits[j].score {
 				return hits[i].score > hits[j].score
 			}
-			if len(hits[i].path) != len(hits[j].path) {
-				return len(hits[i].path) < len(hits[j].path)
-			}
 			return hits[i].path < hits[j].path
-		})
-	}
+		}
+		if hits[i].score != hits[j].score {
+			return hits[i].score > hits[j].score
+		}
+		if hits[i].depth != hits[j].depth {
+			return hits[i].depth < hits[j].depth
+		}
+		if !strings.HasSuffix(q, "/") && len(hits[i].path) != len(hits[j].path) {
+			return len(hits[i].path) < len(hits[j].path)
+		}
+		return hits[i].path < hits[j].path
+	})
+
 	if len(hits) > limit {
 		hits = hits[:limit]
 	}
 	out := make([]slashCmd, 0, len(hits))
 	for _, h := range hits {
-		base := filepath.Base(h.path)
-		dir := filepath.Dir(h.path)
-		if dir == "." {
-			dir = ""
+		isDir := strings.HasSuffix(h.path, "/")
+		clean := strings.TrimSuffix(h.path, "/")
+		base := filepath.Base(clean)
+		parent := filepath.Dir(clean)
+		if parent == "." {
+			parent = ""
+		}
+		if isDir {
+			desc := "dir"
+			if parent != "" {
+				desc = "dir · " + parent
+			}
+			out = append(out, slashCmd{
+				Name: "@" + base + "/",
+				Fill: h.path,
+				Desc: desc,
+			})
+			continue
 		}
 		out = append(out, slashCmd{
 			Name: "@" + base,
 			Fill: h.path,
-			Desc: dir,
+			Desc: parent,
 		})
 	}
 	return out
 }
 
 func scoreFileMatch(path, q string) int {
+	isDir := strings.HasSuffix(path, "/")
+	clean := strings.TrimSuffix(path, "/")
 	lp := strings.ToLower(path)
-	base := strings.ToLower(filepath.Base(path))
+	lclean := strings.ToLower(clean)
+	base := strings.ToLower(filepath.Base(clean))
+
+	// Drill-down query like "internal/" prioritises direct children inside that folder.
+	if strings.HasSuffix(q, "/") {
+		if strings.HasPrefix(lp, q) && lp != q {
+			rest := strings.TrimPrefix(lp, q)
+			restClean := strings.TrimSuffix(rest, "/")
+			if !strings.Contains(restClean, "/") {
+				if isDir {
+					return 95
+				}
+				return 90
+			}
+			return 65
+		}
+		if lp == q {
+			return 85
+		}
+		return 0
+	}
+
 	switch {
 	case base == q:
 		return 100
 	case strings.HasPrefix(base, q):
 		return 80
-	case strings.HasPrefix(lp, q):
+	case strings.HasPrefix(lclean, q):
 		return 70
 	case strings.Contains(base, q):
 		return 60
-	case strings.Contains(lp, q):
+	case strings.Contains(lclean, q):
 		return 45
-	case fuzzySubseq(lp, q):
+	case fuzzySubseq(lclean, q):
 		return 25
 	default:
 		return 0

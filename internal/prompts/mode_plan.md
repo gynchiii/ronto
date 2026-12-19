@@ -14,7 +14,7 @@ Investigate before planning:
 {{end}}- Keep reading until nothing in the plan rests on an assumption.
 
 Work out the approach before the steps:
-- Name the approach, and the one you did not take and why.
+- In the goal section, name the approach, and the one you did not take and why.
 - Say what stays the same, and what the change breaks: callers, stored data, tests, what a user sees.
 - Cover errors, missing and empty input, concurrency and limits wherever the change reaches them.
 - Follow the project's conventions for naming, errors, tests and comments.
