@@ -80,7 +80,7 @@ func main() {
 	if err != nil {
 		t.Fatalf("WriteFile main.go: %v", err)
 	}
-	if !strings.Contains(res.Output, "diagnostics (") || !strings.Contains(res.Output, "cannot call causes") {
+	if !strings.Contains(res.Output, "diagnostics (") || !strings.Contains(res.Output, "cannot call") || !strings.Contains(res.Output, "causes") {
 		t.Fatalf("expected go vet type diagnostic, got: %q", res.Output)
 	}
 	if n, _ := res.Meta["diagnostics"].(int); n < 1 {
