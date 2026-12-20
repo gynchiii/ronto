@@ -123,8 +123,8 @@ Ronto is a terminal-first hard fork of
 [quecto-harness](https://github.com/jesdga95/quecto-harness) by
 [Jesus Gulfo (`@jesdga95`)](https://github.com/jesdga95). The core agent engine,
 protocol backends, permission broker, session store and local HTTP/SSE daemon
-architecture come from his work on `quecto-harness`, preserved with full git
-history under the same MIT license.
+architecture come from his work on `quecto-harness`, with original MIT copyright
+and attribution preserved in [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
 ## License
 
