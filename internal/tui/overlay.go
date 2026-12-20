@@ -104,6 +104,7 @@ var slashCommands = []slashCmd{
 	{Name: "/todos", Desc: "Open activity drawer (todos, subagents, shells)"},
 	{Name: "/tools", Desc: "Pick toolset preset or toggle individual tools"},
 	{Name: "/undo", Desc: "Revert files changed in the last turn"},
+	{Name: "/update", Desc: "Check and install the latest Ronto release"},
 	{Name: "/verbosity", HasArgs: true, Desc: "Set transcript verbosity (low, medium, high)"},
 }
 

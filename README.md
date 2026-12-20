@@ -35,6 +35,7 @@ ronto serve [flags]                Run the local daemon in the foreground
 ronto service install [flags]      Write and load the launchd or systemd unit
 ronto service uninstall            Unload and remove the OS unit
 ronto service status               Report unit presence, run state, URL
+ronto update [--check]             Check for and install the latest release
 ronto version                      Print version, commit, Go version
 ```
 

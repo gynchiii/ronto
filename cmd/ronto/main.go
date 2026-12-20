@@ -37,6 +37,7 @@ import (
 	"github.com/gynchiii/ronto/internal/service"
 	"github.com/gynchiii/ronto/internal/store"
 	"github.com/gynchiii/ronto/internal/tui"
+	"github.com/gynchiii/ronto/internal/update"
 )
 
 // version, commit and date are set with -ldflags at build time.
@@ -60,6 +61,8 @@ func run(argv []string) error {
 		case "version":
 			fmt.Printf("ronto %s (%s, built %s, %s)\n", version, commit, date, runtime.Version())
 			return nil
+		case "update":
+			return updateCmd(argv[1:])
 		case "serve":
 			return serve(argv[1:])
 		case "service":
@@ -99,6 +102,7 @@ Usage:
   ronto service install [flags]      Write and load the OS unit
   ronto service uninstall            Unload and remove the OS unit
   ronto service status               Report unit presence, run state, URL
+  ronto update [--check]             Check for and install the latest release
   ronto version                      Print version, commit, Go version
 
 Flags:
@@ -323,7 +327,55 @@ func tuiCmd(argv []string) error {
 		Session:   *session,
 		Project:   project,
 		ThemeFile: filepath.Join(p.Home, "tui-theme"),
+		Version:   version,
 	})
+}
+
+func updateCmd(argv []string) error {
+	fs := flag.NewFlagSet("ronto update", flag.ContinueOnError)
+	home := fs.String("home", os.Getenv("RONTO_HOME"), "State directory, default ~/.ronto")
+	checkOnly := fs.Bool("check", false, "Only check whether a newer release is available")
+	if err := fs.Parse(argv); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	p, err := paths(*home)
+	if err != nil {
+		return err
+	}
+	client := update.NewClient(p.Home)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if *checkOnly {
+		info, err := client.Check(ctx, version)
+		if err != nil {
+			return err
+		}
+		if !info.Available {
+			fmt.Printf("Ronto is up to date (%s).\n", info.Current)
+			return nil
+		}
+		fmt.Printf("Update available: %s -> %s (%s)\nRun `ronto update` to install.\n", info.Current, info.Latest, info.ReleaseURL)
+		return nil
+	}
+
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("Locate current binary: %w", err)
+	}
+	info, err := client.Apply(ctx, version, exe)
+	if err != nil {
+		return err
+	}
+	if !info.Available {
+		fmt.Printf("Ronto is already on the latest release (%s).\n", info.Current)
+		return nil
+	}
+	fmt.Printf("Updated ronto %s -> %s (SHA-256 verified).\nRestart ronto (and any background ronto serve) to use the new binary.\n", info.Current, info.Latest)
+	return nil
 }
 
 // readRunningDaemon returns the saved base URL and token when a daemon is

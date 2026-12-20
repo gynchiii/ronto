@@ -15,6 +15,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/term"
+
+	"github.com/gynchiii/ronto/internal/update"
 )
 
 // Options is where to reach the harness and which session to open. An empty
@@ -25,6 +27,7 @@ type Options struct {
 	Session   string
 	Project   string
 	ThemeFile string
+	Version   string
 }
 
 // Run holds the terminal until the context ends or the person quits.
@@ -58,6 +61,7 @@ func Run(ctx context.Context, opt Options) error {
 		root:             ctx,
 		project:          opt.Project,
 		homeDir:          homeDir,
+		version:          opt.Version,
 		themePath:        opt.ThemeFile,
 		verbosityPath:    verbPath,
 		verbosity:        "medium",
@@ -94,6 +98,7 @@ func Run(ctx context.Context, opt Options) error {
 	if err := a.start(ctx, opt.Session); err != nil {
 		return err
 	}
+	go a.checkUpdateOnBoot()
 	go readKeys(os.Stdin, a.keys)
 
 	resize, stopResize := watchResize()
@@ -257,6 +262,7 @@ type app struct {
 	keys    chan key
 	root    context.Context
 	homeDir string
+	version string
 
 	agentID     string
 	agentName   string
@@ -2160,6 +2166,8 @@ func (a *app) runSlash(raw string) bool {
 		a.compact()
 	case "undo", "rewind":
 		a.undo()
+	case "update":
+		a.runUpdate()
 	case "context", "ctx":
 		a.openContext()
 	case "resend", "retry":
@@ -2456,6 +2464,7 @@ func (a *app) commandItems() []command {
 		{Category: "Harness settings", Name: "General settings", Badge: "/settings", Hint: "Edit compaction threshold, shell, timeouts and limits", run: func() bool { a.commands = false; a.openSettings(); return false }},
 
 		{Category: "Appearance & system", Name: "Theme", Badge: a.theme.Name, Hint: "Live preview built-in and ~/.ronto/themes/*.json themes", run: func() bool { a.commands = false; a.openThemes(); return false }},
+		{Category: "Appearance & system", Name: "Check for updates", Badge: "/update", Hint: "Download and verify the latest GitHub release", run: closeIt(a.runUpdate)},
 		{Category: "Appearance & system", Name: "Verbosity", Badge: "ctrl+l · " + nonEmpty(a.verbosity, "medium"), Hint: "Control transcript detail: low, medium or high", run: func() bool { a.commands = false; a.openVerbosity(); return false }},
 		{Category: "Appearance & system", Name: "Export theme template", Badge: "/theme-export", Hint: "Write a customizable JSON theme into ~/.ronto/themes", run: closeIt(a.exportTheme)},
 		{Category: "Appearance & system", Name: "View status", Badge: "/status", Hint: "Show active mode, agent, model, context fill and policy", run: closeIt(a.status)},
@@ -4397,6 +4406,60 @@ func (a *app) undo() {
 			msg += fmt.Sprintf(" (%d earlier turn(s) left)", res.Remaining)
 		}
 		a.notice(msg)
+		return nil
+	})
+}
+
+func (a *app) currentVersion() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.version != "" {
+		return a.version
+	}
+	return a.m.Version
+}
+
+func (a *app) checkUpdateOnBoot() {
+	ver := a.currentVersion()
+	if ver == "" || a.homeDir == "" {
+		return
+	}
+	client := update.NewClient(a.homeDir)
+	info, err := client.CheckCached(a.root, ver)
+	if err != nil || !info.Available {
+		return
+	}
+	a.mu.Lock()
+	a.m.UpdateVersion = info.Latest
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) runUpdate() {
+	ver := a.currentVersion()
+	if ver == "" {
+		a.noticeErr("Cannot determine current Ronto version")
+		return
+	}
+	a.notice("Checking GitHub releases for updates…")
+	a.do(func() error {
+		exe, err := os.Executable()
+		if err != nil {
+			return fmt.Errorf("Locate current binary: %w", err)
+		}
+		client := update.NewClient(a.homeDir)
+		info, err := client.Apply(a.root, ver, exe)
+		if err != nil {
+			return err
+		}
+		if !info.Available {
+			a.notice(fmt.Sprintf("Already on the latest release (%s)", info.Current))
+			return nil
+		}
+		a.mu.Lock()
+		a.m.UpdateVersion = ""
+		a.mu.Unlock()
+		a.notice(fmt.Sprintf("Updated to %s (SHA-256 verified) · restart ronto to use it", info.Latest))
 		return nil
 	})
 }

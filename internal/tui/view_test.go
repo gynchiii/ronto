@@ -842,3 +842,12 @@ func TestWritingAndCodingPulsesFlowLeftToRightWithSparseSpacing(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeShowsUpdateAvailableCue(t *testing.T) {
+	th := themeByName("ronto")
+	m := Model{Agent: "gyro", Model: "gyro-purplehat-42", Version: "0.5.0", UpdateVersion: "v0.6.0"}
+	plain := strip(strings.Join(heroBlock(m, 96, th), "\n"))
+	if !strings.Contains(plain, "Update available: v0.6.0 · run /update") {
+		t.Fatalf("home screen missing update cue:\n%s", plain)
+	}
+}
