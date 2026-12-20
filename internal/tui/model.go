@@ -97,25 +97,26 @@ type itemCacheEntry struct {
 // Model is everything the screen draws. It changes from stream frames and
 // harness state reads.
 type Model struct {
-	ID           string
-	Project      string
-	Title        string
-	Mode         string
-	Status       string
-	Agent        string
-	Model        string
-	Effort       string
-	Permissions  string
-	Toolset      string
-	Verbosity    string
-	Branch       string
-	Dirty        bool
-	MCPCount     int
-	MCPRunning   int
-	RunningProcs int
-	Version      string
-	SessionCount int
-	Banner       []string
+	ID            string
+	Project       string
+	Title         string
+	Mode          string
+	Status        string
+	Agent         string
+	Model         string
+	Effort        string
+	Permissions   string
+	Toolset       string
+	Verbosity     string
+	Branch        string
+	Dirty         bool
+	MCPCount      int
+	MCPRunning    int
+	RunningProcs  int
+	Version       string
+	UpdateVersion string
+	SessionCount  int
+	Banner        []string
 
 	Items         []Item
 	itemCache     []itemCacheEntry

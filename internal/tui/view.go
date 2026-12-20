@@ -358,7 +358,13 @@ func heroBlock(m Model, w int, th Theme) []string {
 		sub := strings.Join(parts, th.Muted+" · "+reset)
 		sw := utf8.RuneCountInString(strip(sub))
 		pad := max(0, (w-sw)/2)
-		out = append(out, "", strings.Repeat(" ", pad)+sub, "")
+		out = append(out, "", strings.Repeat(" ", pad)+sub)
+		if m.UpdateVersion != "" {
+			upd := th.Ok + "Update available: " + bold + m.UpdateVersion + boldOff + reset + th.Muted + " · " + reset + th.Subtle + "run /update" + reset
+			uw := utf8.RuneCountInString(strip(upd))
+			out = append(out, strings.Repeat(" ", max(0, (w-uw)/2))+upd)
+		}
+		out = append(out, "")
 	default:
 		out = append(out, "")
 	}
