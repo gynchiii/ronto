@@ -61,7 +61,9 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 		return fmt.Errorf("The harness is not reachable at %s", c.base)
 	}
 	defer res.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	// Session snapshots grow with the transcript; keep enough room for long
+	// sessions instead of truncating the JSON mid-object.
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 64<<20))
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		return failure(res.StatusCode, raw)
 	}

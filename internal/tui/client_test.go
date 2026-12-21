@@ -24,6 +24,22 @@ func TestClientSendsTheBearerToken(t *testing.T) {
 	}
 }
 
+func TestClientReadsSessionSnapshotsLargerThanEightMiB(t *testing.T) {
+	big := strings.Repeat("x", 9<<20)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"big":"` + big + `"}`))
+	}))
+	defer srv.Close()
+	var out map[string]string
+	c := NewClient(srv.URL, "t")
+	if err := c.do(context.Background(), http.MethodGet, "/big", nil, &out); err != nil {
+		t.Fatalf("big reply: %v", err)
+	}
+	if len(out["big"]) != len(big) {
+		t.Fatalf("big reply length = %d, want %d", len(out["big"]), len(big))
+	}
+}
+
 func TestClientReportsUnauthorized(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"Not authorized: open the URL"}`, http.StatusUnauthorized)
