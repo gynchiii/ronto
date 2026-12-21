@@ -6,8 +6,8 @@ Head-to-head measurements of Ronto against OpenCode on identical local models, h
 
 - Date: 2026-12-19
 - Host: macOS arm64 (local client) talking to a self-hosted local inference gateway over loopback
-- Primary model: `gyro-purplehat-42` (local DeepSeek-V4.1-Flash abliterated, UD-IQ2_XXS)
-- Secondary constrained model: `gyro-mark2` (local Qwen3.8-Flash-Next, IQ3_XXS)
+- Primary model: `deepseek-v4.1-flash` (local DeepSeek-V4.1-Flash abliterated, UD-IQ2_XXS)
+- Secondary constrained model: `qwen3.8-flash-next` (local Qwen3.8-Flash-Next, IQ3_XXS)
 - Harnesses compared:
   - Ronto `v0.4.2` (`CGO_ENABLED=0` static Go binary, 2 direct module dependencies)
   - OpenCode `v2.6.3` (`opencode run --auto --archived --format json`)
@@ -24,7 +24,7 @@ Measured locally on the same machine (`version` averaged over 5 runs; RSS from a
 | Resident memory (RSS) | 192 to 248 MB | 24.2 MB | ~9x lower |
 | First-turn prompt overhead (`"OK"` probe) | 12,121 tok | ~2,600 tok | ~4.6x smaller |
 
-## Head-to-head on `HardSuite` (`gyro-purplehat-42`)
+## Head-to-head on `HardSuite` (`deepseek-v4.1-flash`)
 
 Both harnesses ran sequentially (no GPU contention) on isolated temporary copies of the same 6 tasks and were graded by the same Go criterion functions.
 
@@ -40,7 +40,7 @@ Both harnesses ran sequentially (no GPU contention) on isolated temporary copies
 | Total completion tokens | 11,861 tok | 12,343 tok | +482 tok |
 | Total tool calls (mean) | 51 (8.5) | 59 (9.8) | +1.3 calls/task |
 
-### Per-task breakdown (`gyro-purplehat-42`)
+### Per-task breakdown (`deepseek-v4.1-flash`)
 
 | Task | Criteria | OpenCode time / prompt / cache | Ronto time / prompt / cache |
 |---|---:|---|---|
@@ -51,11 +51,11 @@ Both harnesses ran sequentially (no GPU contention) on isolated temporary copies
 | `hard-log-correlator-cli` | 4/4 | 58.9s / 69,563 tok / 80.4% | 36.1s / 26,744 tok / 95.7% |
 | `hard-shell-tsv-aggregator` | 3/3 | 51.5s / 66,254 tok / 80.6% | 69.6s / 35,482 tok / 98.6% |
 
-## Constrained local model (`gyro-mark2`, IQ3_XXS)
+## Constrained local model (`qwen3.8-flash-next`, IQ3_XXS)
 
 Ronto also ran the same `HardSuite` against a heavily quantized local model (`qwen3.8-flash-next` at `IQ3_XXS`):
 
-| Metric | `gyro-purplehat-42` | `gyro-mark2` (`IQ3_XXS`) |
+| Metric | `deepseek-v4.1-flash` | `qwen3.8-flash-next` (`IQ3_XXS`) |
 |---|---:|---:|
 | All-pass / pooled criteria | 6/6 (100%) / 22/22 | 6/6 (100%) / 22/22 |
 | Runs using `edit`/`write` | 6/6 | 6/6 |
