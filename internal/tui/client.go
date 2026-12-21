@@ -33,7 +33,7 @@ type Client struct {
 	hc    *http.Client
 }
 
-// NewClient builds a client for a base URL such as http://127.0.0.1:7331.
+// NewClient builds a client for a base URL such as http://127.0.0.1:7332.
 func NewClient(base, token string) *Client {
 	return &Client{base: strings.TrimRight(base, "/"), token: token, hc: &http.Client{}}
 }

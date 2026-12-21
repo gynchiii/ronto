@@ -239,7 +239,7 @@ func newFixture(t *testing.T) *fixture {
 		engine.Wait(5 * time.Second)
 	})
 
-	srv := New(cfg, sessions, blobs, pastes, engine, broker, pool, searches, hub, testToken, "127.0.0.1:7331", "0.1.0-test")
+	srv := New(cfg, sessions, blobs, pastes, engine, broker, pool, searches, hub, testToken, "127.0.0.1:7332", "0.1.0-test")
 	f.srv, f.handler, f.hub, f.engine, f.perms = srv, srv.Handler(), hub, engine, broker
 	f.files = blobs
 	return f
@@ -316,7 +316,7 @@ func (f *fixture) do(t *testing.T, method, path string, body any) *httptest.Resp
 // default Host of a test request is a domain name, which the server refuses.
 func newRequest(method, target string, body io.Reader) *http.Request {
 	req := httptest.NewRequest(method, target, body)
-	req.Host = "127.0.0.1:7331"
+	req.Host = "127.0.0.1:7332"
 	return req
 }
 
@@ -396,8 +396,8 @@ func TestOriginRejection(t *testing.T) {
 		want   int
 	}{
 		{"", 200},
-		{"http://127.0.0.1:7331", 200},
-		{"http://localhost:7331", 200},
+		{"http://127.0.0.1:7332", 200},
+		{"http://localhost:7332", 200},
 		{"http://evil.example", http.StatusForbidden},
 		{"http://127.0.0.1:9999", http.StatusForbidden},
 	}
@@ -423,11 +423,11 @@ func TestHostRejection(t *testing.T) {
 		host string
 		want int
 	}{
-		{"127.0.0.1:7331", 200},
-		{"localhost:7331", 200},
-		{"[::1]:7331", 200},
-		{"192.168.1.20:7331", 200},
-		{"evil.example:7331", http.StatusForbidden},
+		{"127.0.0.1:7332", 200},
+		{"localhost:7332", 200},
+		{"[::1]:7332", 200},
+		{"192.168.1.20:7332", 200},
+		{"evil.example:7332", http.StatusForbidden},
 		{"attacker.test", http.StatusForbidden},
 	}
 	for _, tc := range cases {
@@ -484,7 +484,7 @@ func TestGetState(t *testing.T) {
 		t.Errorf("first model = %v", first)
 	}
 	cfg, _ := body["config"].(map[string]any)
-	if cfg["listen"] != "127.0.0.1:7331" || cfg["agent"] != f.agent {
+	if cfg["listen"] != "127.0.0.1:7332" || cfg["agent"] != f.agent {
 		t.Errorf("config = %v", cfg)
 	}
 	agents, _ := body["agents"].([]any)

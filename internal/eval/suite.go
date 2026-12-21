@@ -224,7 +224,7 @@ Migrate config.json from v1 to v2:
 `,
 				"config.json": `{
   "version": 1,
-  "host": "127.0.0.1:7331",
+  "host": "127.0.0.1:7332",
   "max_retries": 3,
   "enabled": true,
 }
@@ -245,7 +245,7 @@ Migrate config.json from v1 to v2:
 						if m["version"] != float64(2) {
 							return false, fmt.Sprintf("version = %v, want 2", m["version"])
 						}
-						if m["listen"] != "127.0.0.1:7331" {
+						if m["listen"] != "127.0.0.1:7332" {
 							return false, fmt.Sprintf("listen = %v", m["listen"])
 						}
 						if m["retries"] != float64(3) {

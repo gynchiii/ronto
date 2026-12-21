@@ -433,7 +433,7 @@ func ValidMode(s string) bool {
 
 func Defaults() Config {
 	return Config{
-		Listen:           "127.0.0.1:7331",
+		Listen:           "127.0.0.1:7332",
 		Agents:           nil,
 		AgentID:          "",
 		Mode:             ModeAsk,

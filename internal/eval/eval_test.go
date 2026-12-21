@@ -81,7 +81,7 @@ func TestRunTaskEndToEndAndJSONLCompare(t *testing.T) {
 			args, _ := json.Marshal(map[string]any{"path": "config.json"})
 			writeSSEToolCall(w, "call_1", "read", string(args), 500, 0, 20)
 		case 2:
-			fixed := "{\n  \"version\": 2,\n  \"listen\": \"127.0.0.1:7331\",\n  \"retries\": 3,\n  \"enabled\": true\n}\n"
+			fixed := "{\n  \"version\": 2,\n  \"listen\": \"127.0.0.1:7332\",\n  \"retries\": 3,\n  \"enabled\": true\n}\n"
 			args, _ := json.Marshal(map[string]any{"path": "config.json", "content": fixed})
 			writeSSEToolCall(w, "call_2", "write", string(args), 700, 500, 60)
 		default:

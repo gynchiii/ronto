@@ -24,7 +24,7 @@ func TestDefaultsWhenFileIsAbsent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := s.Config(); got.Listen != "127.0.0.1:7331" || got.Mode != ModeAsk || got.CompactAt != 0.8 {
+	if got := s.Config(); got.Listen != "127.0.0.1:7332" || got.Mode != ModeAsk || got.CompactAt != 0.8 {
 		t.Errorf("defaults not applied: %+v", got)
 	}
 	for _, f := range []string{p.Config, p.Allowlist} {

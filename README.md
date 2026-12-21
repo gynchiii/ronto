@@ -27,7 +27,7 @@ make build
 
 Running `ronto` opens the terminal UI in the current folder. If no local daemon
 is listening yet, `ronto` starts one in the background automatically on
-`127.0.0.1:7331` and writes its logs to `~/.ronto/log/`.
+`127.0.0.1:7332` and writes its logs to `~/.ronto/log/`.
 
 ```
 ronto [flags] [folder]             Open the TUI (default folder: current directory)
