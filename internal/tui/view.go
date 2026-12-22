@@ -437,10 +437,14 @@ func verbosityPill(v string, th Theme) string {
 	}
 }
 
-// statusStrip draws a compact 1-row bar above the composer when there are
-// active todos or queued steer messages.
+// statusStrip draws a compact 1-row bar above the composer when the turn is
+// waiting on coldstart/prefill/compaction or when there are active todos or
+// running subagents.
 func statusStrip(m Model, w, left int, th Theme) string {
 	var parts []string
+	if cue := pendingPhaseCue(m, th); cue != "" {
+		parts = append(parts, cue)
+	}
 	if len(m.Todos) > 0 {
 		done := 0
 		active := ""
@@ -471,7 +475,43 @@ func statusStrip(m Model, w, left int, th Theme) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset) + th.Muted + "  (↓ details)" + reset
+	hasDrawerInfo := len(m.Todos) > 0 || len(filterSubagents(m.children, false)) > 0
+	suffix := ""
+	if hasDrawerInfo {
+		suffix = th.Muted + "  (↓ details)" + reset
+	}
+	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset) + suffix
+}
+
+// pendingPhaseCue reports what the harness is waiting on during coldstart,
+// prompt prefill or compaction before live output arrives.
+func pendingPhaseCue(m Model, th Theme) string {
+	var label string
+	var col string
+	switch {
+	case m.Status == "loading":
+		label = "Loading model"
+		col = th.Warn
+	case m.Status == "compacting":
+		label = "Compacting context"
+		col = th.Warn
+	case (m.Status == "thinking" || m.Status == "streaming") && !m.TurnLive:
+		if m.Fill > 0 {
+			label = fmt.Sprintf("Processing prompt (%s tok)", fmtTokens(m.Fill))
+		} else {
+			label = "Processing prompt"
+		}
+		col = th.Accent
+	default:
+		return ""
+	}
+	seg := col + "● " + reset + th.Text + label + reset
+	if !m.PhaseAt.IsZero() {
+		if secs := int(time.Since(m.PhaseAt).Seconds()); secs >= 1 {
+			seg += th.Muted + " · " + reset + th.Subtle + fmtDurationMs(int64(secs)*1000) + reset
+		}
+	}
+	return seg
 }
 
 // queuedPromptCard draws one explicit queued prompt card showing its priority
@@ -1339,6 +1379,9 @@ func composerTitle(m Model) string {
 			return "↓ 1 Background shell"
 		}
 		return fmt.Sprintf("↓ %d Background shells", m.RunningProcs)
+	}
+	if (m.Status == "streaming" || m.Status == "thinking") && !m.TurnLive {
+		return "PROCESSING"
 	}
 	return statusLabel(m.Status)
 }

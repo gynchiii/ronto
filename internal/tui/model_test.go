@@ -82,10 +82,37 @@ func TestTurnStatesFoldOntoTheScreen(t *testing.T) {
 }
 
 func TestApplyDoneReturnsToIdle(t *testing.T) {
-	m := Model{Status: "streaming", AnswerNow: true}
+	m := Model{Status: "streaming", AnswerNow: true, TurnLive: true}
 	m.apply(Event{Type: "done", Data: []byte(`{}`)})
-	if m.Status != "idle" || m.AnswerNow {
-		t.Fatalf("status %q answerNow %v", m.Status, m.AnswerNow)
+	if m.Status != "idle" || m.AnswerNow || m.TurnLive {
+		t.Fatalf("status %q answerNow %v turnLive %v", m.Status, m.AnswerNow, m.TurnLive)
+	}
+}
+
+func TestPendingPhaseShowsProcessingBeforeFirstToken(t *testing.T) {
+	var m Model
+	m.reset(Snapshot{ID: "s1", State: "preflight", Fill: 176800})
+	m.apply(Event{Type: "status", Data: []byte(`{"state":"streaming"}`)})
+	if got := composerTitle(m); got != "PROCESSING" {
+		t.Fatalf("title before first token = %q, want PROCESSING", got)
+	}
+	cue := strip(pendingPhaseCue(m, themes[0]))
+	if !strings.Contains(cue, "Processing prompt") || !strings.Contains(cue, "176.8K tok") {
+		t.Fatalf("pending cue = %q, want Processing prompt with token count", cue)
+	}
+	m.apply(Event{Type: "delta", Data: []byte(`{"text":"hi"}`)})
+	if got := composerTitle(m); got != "WRITING" {
+		t.Fatalf("title after first delta = %q, want WRITING", got)
+	}
+	if cue := pendingPhaseCue(m, themes[0]); cue != "" {
+		t.Fatalf("pending cue after first delta = %q, want empty", cue)
+	}
+	m.apply(Event{Type: "status", Data: []byte(`{"state":"loading"}`)})
+	if got := composerTitle(m); got != "LOADING" {
+		t.Fatalf("loading title = %q, want LOADING", got)
+	}
+	if cue := strip(pendingPhaseCue(m, themes[0])); !strings.Contains(cue, "Loading model") {
+		t.Fatalf("loading cue = %q, want Loading model", cue)
 	}
 }
 

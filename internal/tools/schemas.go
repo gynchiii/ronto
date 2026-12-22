@@ -231,9 +231,9 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"path":   map[string]any{"type": "string", "description": "Path relative to the project root."},
-					"offset": map[string]any{"type": "integer", "description": "First line to return, 1-based.", "minimum": 1},
-					"limit":  map[string]any{"type": "integer", "description": "Number of lines to return. Default 400.", "minimum": 1},
+					"path":   map[string]any{"type": "string", "description": "Relative file path."},
+					"offset": map[string]any{"type": "integer", "description": "First line, 1-based.", "minimum": 1},
+					"limit":  map[string]any{"type": "integer", "description": "Line count. Default 400.", "minimum": 1},
 				},
 				"required":             []string{"path"},
 				"additionalProperties": false,
@@ -245,7 +245,7 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"path": map[string]any{"type": "string", "description": "Path relative to the project root."},
+					"path": map[string]any{"type": "string", "description": "Relative image path."},
 				},
 				"required":             []string{"path"},
 				"additionalProperties": false,
@@ -257,9 +257,9 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"text": map[string]any{"type": "string", "description": "Text or regular expression to look for inside files."},
-					"name": map[string]any{"type": "string", "description": "File name pattern, such as *.go. Matched against the name, not the folders above it."},
-					"path": map[string]any{"type": "string", "description": "Folder or file to search, relative to the project root. Default the whole project."},
+					"text": map[string]any{"type": "string", "description": "Text or regex to search."},
+					"name": map[string]any{"type": "string", "description": "Filename glob, e.g. *.go."},
+					"path": map[string]any{"type": "string", "description": "Folder or file to search. Default project root."},
 				},
 				"additionalProperties": false,
 			}),
@@ -270,10 +270,10 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"query":   map[string]any{"type": "string", "description": "What to search for, a sentence or a set of terms."},
-					"results": map[string]any{"type": "integer", "description": "How many results to return. Fewer carry more of each page.", "minimum": 1},
-					"full":    map[string]any{"type": "boolean", "description": "The page from the top instead of the parts that answer the query. Default false."},
-					"since":   map[string]any{"type": "string", "description": "Only pages published on or after this date, YYYY-MM-DD."},
+					"query":   map[string]any{"type": "string", "description": "Search query."},
+					"results": map[string]any{"type": "integer", "description": "Result count.", "minimum": 1},
+					"full":    map[string]any{"type": "boolean", "description": "Full pages instead of excerpts. Default false."},
+					"since":   map[string]any{"type": "string", "description": "Oldest date, YYYY-MM-DD."},
 				},
 				"required":             []string{"query"},
 				"additionalProperties": false,
@@ -285,10 +285,10 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"url":    map[string]any{"type": "string", "description": "The http:// or https:// URL to fetch."},
-					"chars":  map[string]any{"type": "integer", "description": "Maximum characters to return. Default 8000, maximum 32000.", "minimum": 1},
-					"raw":    map[string]any{"type": "boolean", "description": "Return the raw body instead of extracting text from HTML. Default false."},
-					"render": map[string]any{"type": "boolean", "description": "Render with the configured local browser bridge for JS-only pages. Default false."},
+					"url":    map[string]any{"type": "string", "description": "HTTP or HTTPS URL."},
+					"chars":  map[string]any{"type": "integer", "description": "Max chars. Default 8000, max 32000.", "minimum": 1},
+					"raw":    map[string]any{"type": "boolean", "description": "Return raw body. Default false."},
+					"render": map[string]any{"type": "boolean", "description": "Render JS pages via browser bridge. Default false."},
 				},
 				"required":             []string{"url"},
 				"additionalProperties": false,
@@ -300,8 +300,8 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": ordered{
-					{"path", map[string]any{"type": "string", "description": "Path relative to the project root."}},
-					{"content", map[string]any{"type": "string", "description": "The full file contents."}},
+					{"path", map[string]any{"type": "string", "description": "Relative file path."}},
+					{"content", map[string]any{"type": "string", "description": "Full file content."}},
 				},
 				"required":             []string{"path", "content"},
 				"additionalProperties": false,
@@ -313,16 +313,16 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": ordered{
-					{"path", map[string]any{"type": "string", "description": "Path relative to the project root."}},
+					{"path", map[string]any{"type": "string", "description": "Relative file path."}},
 					{"edits", map[string]any{
 						"type":        "array",
-						"description": "The replacements, applied in order.",
+						"description": "Ordered replacements.",
 						"items": map[string]any{
 							"type": "object",
 							"properties": ordered{
-								{"old_string", map[string]any{"type": "string", "description": "The exact text to replace. It must appear once unless replace_all is set."}},
-								{"new_string", map[string]any{"type": "string", "description": "What to put in its place. Empty deletes the text."}},
-								{"replace_all", map[string]any{"type": "boolean", "description": "Replace every occurrence rather than exactly one."}},
+								{"old_string", map[string]any{"type": "string", "description": "Exact text to replace (unique unless replace_all)."}},
+								{"new_string", map[string]any{"type": "string", "description": "Replacement text (empty deletes)."}},
+								{"replace_all", map[string]any{"type": "boolean", "description": "Replace every occurrence."}},
 							},
 							"required":             []string{"old_string", "new_string"},
 							"additionalProperties": false,
@@ -339,7 +339,7 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"note":   map[string]any{"type": "string", "description": "The note, on one line."},
+					"note":   map[string]any{"type": "string", "description": "One-line note."},
 					"forget": map[string]any{"type": "boolean"},
 				},
 				"required":             []string{"note"},
@@ -373,12 +373,12 @@ func buildSchemas() []llm.Tool {
 				"properties": map[string]any{
 					"todos": map[string]any{
 						"type":        "array",
-						"description": "The whole plan, in order. It replaces the plan that was there.",
+						"description": "Full ordered todo list.",
 						"items": map[string]any{
 							"type": "object",
 							"properties": map[string]any{
-								"content": map[string]any{"type": "string", "description": "What the step is, in a few words."},
-								"status":  map[string]any{"type": "string", "enum": []string{"pending", "in_progress", "completed"}, "description": "Where the step stands."},
+								"content": map[string]any{"type": "string", "description": "Step description."},
+								"status":  map[string]any{"type": "string", "enum": []string{"pending", "in_progress", "completed"}},
 							},
 							"required":             []string{"content", "status"},
 							"additionalProperties": false,
@@ -396,30 +396,28 @@ func buildSchemas() []llm.Tool {
 				"type": "object",
 				"properties": map[string]any{
 					"questions": map[string]any{
-						"type":        "array",
-						"description": "One question, or several independent ones together so they are answered as a set.",
-						"minItems":    1,
-						"maxItems":    5,
+						"type":     "array",
+						"minItems": 1,
+						"maxItems": 5,
 						"items": map[string]any{
 							"type": "object",
 							"properties": map[string]any{
-								"question": map[string]any{"type": "string", "description": "What is being asked, in one sentence."},
+								"question": map[string]any{"type": "string", "description": "Question sentence."},
 								"options": map[string]any{
-									"type":        "array",
-									"description": "The answers to choose from, two to four of them.",
-									"minItems":    2,
-									"maxItems":    4,
+									"type":     "array",
+									"minItems": 2,
+									"maxItems": 4,
 									"items": map[string]any{
 										"type": "object",
 										"properties": map[string]any{
-											"label":       map[string]any{"type": "string", "description": "The answer, in a few words."},
-											"description": map[string]any{"type": "string", "description": "What choosing it means. Optional."},
+											"label":       map[string]any{"type": "string", "description": "Option label."},
+											"description": map[string]any{"type": "string", "description": "Optional detail."},
 										},
 										"required":             []string{"label"},
 										"additionalProperties": false,
 									},
 								},
-								"multi_select": map[string]any{"type": "boolean", "description": "Allow more than one option to be chosen. Default false."},
+								"multi_select": map[string]any{"type": "boolean", "description": "Allow multiple choices."},
 							},
 							"required":             []string{"question", "options"},
 							"additionalProperties": false,
@@ -436,29 +434,29 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"title":      map[string]any{"type": "string", "description": "The change, in a few words."},
-					"goal":       map[string]any{"type": "string", "description": "What the change is for, the approach taken and the one not taken."},
-					"code":       map[string]any{"type": "array", "description": "Each file to change, with the functions or sections in it and what changes there.", "items": map[string]any{"type": "string"}},
-					"tests":      map[string]any{"type": "array", "description": "Each unit test to add or change, and what it asserts.", "items": map[string]any{"type": "string"}},
-					"validation": map[string]any{"type": "array", "description": "The commands to run and what to check by hand or against a running instance.", "items": map[string]any{"type": "string"}},
-					"migration":  map[string]any{"type": "string", "description": "Stored data, config or API shapes that change and how, or None."},
-					"risks":      map[string]any{"type": "array", "description": "What could break: callers, behaviour a user sees, performance.", "items": map[string]any{"type": "string"}},
-					"steps":      map[string]any{"type": "array", "description": "The work in order, one line each, naming its files.", "items": map[string]any{"type": "string"}},
+					"title":      map[string]any{"type": "string", "description": "Short plan title."},
+					"goal":       map[string]any{"type": "string", "description": "Goal and approach."},
+					"code":       map[string]any{"type": "array", "description": "Files and edits.", "items": map[string]any{"type": "string"}},
+					"tests":      map[string]any{"type": "array", "description": "Tests to add or update.", "items": map[string]any{"type": "string"}},
+					"validation": map[string]any{"type": "array", "description": "Verification commands.", "items": map[string]any{"type": "string"}},
+					"migration":  map[string]any{"type": "string", "description": "Schema/API migration or None."},
+					"risks":      map[string]any{"type": "array", "description": "Potential regressions.", "items": map[string]any{"type": "string"}},
+					"steps":      map[string]any{"type": "array", "description": "Ordered steps with files.", "items": map[string]any{"type": "string"}},
 					"execution": map[string]any{
 						"type":        "array",
-						"description": "Who does what, one entry for each agent. Agent 0 is you.",
+						"description": "Agent assignments (0 is you).",
 						"items": map[string]any{
 							"type": "object",
 							"properties": ordered{
-								{"agent", map[string]any{"type": "integer", "minimum": 0, "description": "The agent's number. 0 is the agent that plans."}},
-								{"label", map[string]any{"type": "string", "description": "Two to four words naming the agent's work, shown as the title of its entry."}},
-								{"goal", map[string]any{"type": "string", "description": "What the agent does, naming the files it writes."}},
+								{"agent", map[string]any{"type": "integer", "minimum": 0}},
+								{"label", map[string]any{"type": "string", "description": "Short work title."}},
+								{"goal", map[string]any{"type": "string", "description": "Agent task and files."}},
 							},
 							"required":             []string{"agent", "label", "goal"},
 							"additionalProperties": false,
 						},
 					},
-					"open": map[string]any{"type": "array", "description": "What is still undecided. Empty when nothing is.", "items": map[string]any{"type": "string"}},
+					"open": map[string]any{"type": "array", "description": "Open questions.", "items": map[string]any{"type": "string"}},
 				},
 				"additionalProperties": false,
 			}),
@@ -478,10 +476,10 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"agent": map[string]any{"type": "string", "description": "Required. The name of one of the listed agents, spelled exactly."},
-					"title": map[string]any{"type": "string", "description": "The task in a few words, in sentence case. The run is listed under it."},
-					"task":  map[string]any{"type": "string", "description": "The whole brief. That agent sees none of this conversation."},
-					"wait":  map[string]any{"type": "boolean", "description": "True waits for the result. False starts the agent and carries on, and the result arrives later as a message. Left out, the harness's setting decides."},
+					"agent": map[string]any{"type": "string", "description": "Exact listed agent name."},
+					"title": map[string]any{"type": "string", "description": "Short task title."},
+					"task":  map[string]any{"type": "string", "description": "Complete task brief."},
+					"wait":  map[string]any{"type": "boolean", "description": "Wait for result (true) or run in background (false)."},
 				},
 				"required":             []string{"agent", "title", "task"},
 				"additionalProperties": false,
@@ -493,8 +491,8 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"to":   map[string]any{"type": "string", "description": "The handle subagent answered with, or parent."},
-					"text": map[string]any{"type": "string", "description": "The message."},
+					"to":   map[string]any{"type": "string", "description": "Subagent handle or parent."},
+					"text": map[string]any{"type": "string", "description": "Message text."},
 				},
 				"required":             []string{"to", "text"},
 				"additionalProperties": false,
@@ -506,10 +504,10 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"command":     map[string]any{"type": "string", "description": "The command line to run."},
-					"description": map[string]any{"type": "string", "description": "A few words saying what the command does, in plain language."},
-					"timeout_s":   map[string]any{"type": "integer", "description": "Seconds before the command is killed. Default 120.", "minimum": 1},
-					"background":  map[string]any{"type": "boolean", "description": "Start the command and return at once, with no deadline. Default false."},
+					"command":     map[string]any{"type": "string", "description": "Shell command to run."},
+					"description": map[string]any{"type": "string", "description": "Short command summary."},
+					"timeout_s":   map[string]any{"type": "integer", "description": "Timeout in seconds. Default 120.", "minimum": 1},
+					"background":  map[string]any{"type": "boolean", "description": "Run in background. Default false."},
 				},
 				"required":             []string{"command"},
 				"additionalProperties": false,

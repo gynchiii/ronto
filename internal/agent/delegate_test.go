@@ -1047,7 +1047,7 @@ func textsFor(h *harness, model string) (system, message string) {
 			switch {
 			case m["role"] == "system":
 				system = text
-			case strings.HasPrefix(text, "Message from "):
+			case strings.Contains(text, "Message from "):
 				message = text
 			}
 		}

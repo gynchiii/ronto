@@ -30,7 +30,7 @@ import (
 // of the opening message the request carries.
 const (
 	titleTimeout = 30 * time.Second
-	titleTokens  = 512
+	titleTokens  = 256
 	titleChars   = 2000
 )
 
@@ -1300,13 +1300,16 @@ func (e *Engine) estimateBase(s *Session, a config.Agent, b brief) {
 	baseBrief.rules, baseBrief.rulesName = "", ""
 	baseChars := len(s.systemMessage(a, e.os, headDate, baseBrief).Content)
 	sysChars := len(s.systemMessage(a, e.os, headDate, b).Content)
+	projRulesChars := len(prompts.SessionContext(prompts.SessionContextVars{
+		Rules: b.rules, RulesName: b.rulesName,
+	}))
 	schemaChars := 0
 	if raw, err := json.Marshal(tools.Schemas(b.offer)); err == nil {
 		schemaChars = len(raw)
 	}
 	s.ContextBase = &store.ContextBase{
 		System: baseChars / charsPerToken,
-		Rules:  (sysChars - baseChars) / charsPerToken,
+		Rules:  ((sysChars - baseChars) + projRulesChars) / charsPerToken,
 		Tools:  schemaChars / charsPerToken,
 	}
 	s.mu.Unlock()

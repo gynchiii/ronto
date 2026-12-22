@@ -755,14 +755,14 @@ func (s *Session) fileRefs() []store.Attachment {
 // fixed context all carry the same text. The caller holds the lock.
 func (s *Session) systemMessage(a config.Agent, osName, date string, b brief) llm.Message {
 	names := tools.Names(b.offer)
+	// Keep per-project path, project rules and session memory out of the system
+	// message so the system + tools prefix stays byte-identical across projects.
 	content := prompts.System(prompts.SystemVars{
-		Project: s.Project, OS: osName, Date: date,
+		OS: osName, Date: date,
 		CanAsk: b.offer.Ask, CanMessage: b.offer.Message, CanSearch: b.offer.Sends("web_search"),
 		Agents: b.agents, SubagentWait: b.subagentWait, Launcher: b.launcher,
 		GlobalRules: b.globalRules, GlobalRulesPath: b.globalRulesPath,
-		Rules: b.rules, RulesName: b.rulesName,
 		Instructions: a.Instructions,
-		Memory:       s.Memory,
 		Tools:        names,
 		NotAllTools:  len(names) < tools.AllCount(),
 		MCPServers:   b.offer.MCPServers(),
@@ -810,6 +810,10 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 	summary := s.latestSummary(end)
 	headDate := s.promptDate(summary, date)
 	msgs := []llm.Message{s.systemMessage(a, osName, headDate, b)}
+	sessionCtx := prompts.SessionContext(prompts.SessionContextVars{
+		Project: s.Project, Rules: b.rules, RulesName: b.rulesName, Memory: s.Memory,
+	})
+	ctxInjected := sessionCtx == ""
 	// mode is the mode the messages so far were sent in. A message sent in
 	// another carries that mode's rules in front of it, so the rules enter the
 	// history where the mode changed and the head of the prompt never moves.
@@ -827,8 +831,13 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 		if _, named := e.Meta["mode"]; named && mode == config.WorkPlan {
 			carry = modeRules(config.WorkPlan, b)
 		}
-		msgs = append(msgs, llm.Message{Role: "user", Content: prompts.Compaction(prompts.CompactionVars{
-			Summary: e.Content, Todos: todos, Carry: carry, LastUser: last, Kept: kept})})
+		compText := prompts.Compaction(prompts.CompactionVars{
+			Summary: e.Content, Todos: todos, Carry: carry, LastUser: last, Kept: kept})
+		if !ctxInjected {
+			ctxInjected = true
+			compText = sessionCtx + "\n\n" + compText
+		}
+		msgs = append(msgs, llm.Message{Role: "user", Content: compText})
 	}
 	curDate := headDate
 	for i := 0; i < end; i++ {
@@ -853,6 +862,14 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 						switched = note
 					}
 					curDate = day
+				}
+			}
+			if !ctxInjected {
+				ctxInjected = true
+				if switched != "" {
+					switched = sessionCtx + "\n\n" + switched
+				} else {
+					switched = sessionCtx
 				}
 			}
 			msgs = append(msgs, userMessage(e, images, switched, s.features))
