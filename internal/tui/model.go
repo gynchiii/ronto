@@ -166,6 +166,8 @@ type Model struct {
 	CompactAt     float64
 	AnswerNow     bool
 	Compact       bool
+	TurnLive      bool
+	PhaseAt       time.Time
 	children      []Child
 }
 
@@ -200,6 +202,12 @@ func (m *Model) reset(s Snapshot) {
 	m.QCustom = false
 	m.Connection = true
 	m.AnswerNow = s.Reply != nil && s.Reply.AnswerNow
+	m.TurnLive = s.Reply != nil && (s.Reply.Content != "" || s.Reply.Reasoning != "" || len(s.Reply.ToolCalls) > 0)
+	if m.Status == "loading" || m.Status == "thinking" || m.Status == "compacting" || (m.Status == "streaming" && !m.TurnLive) {
+		m.PhaseAt = time.Now()
+	} else {
+		m.PhaseAt = time.Time{}
+	}
 	for _, p := range s.Pending {
 		p := p
 		m.Perm = &p
@@ -326,6 +334,9 @@ func (m *Model) apply(ev Event) {
 		}
 		json.Unmarshal(ev.Data, &e)
 		m.clearErrorNotice()
+		if e.Text != "" {
+			m.TurnLive = true
+		}
 		m.appendAssistant(e.Text)
 	case "reasoning":
 		var e struct {
@@ -333,6 +344,9 @@ func (m *Model) apply(ev Event) {
 		}
 		json.Unmarshal(ev.Data, &e)
 		m.clearErrorNotice()
+		if e.Text != "" {
+			m.TurnLive = true
+		}
 		m.appendReasoning(e.Text)
 	case "answer_now":
 		var e struct {
@@ -341,6 +355,7 @@ func (m *Model) apply(ev Event) {
 		json.Unmarshal(ev.Data, &e)
 		m.AnswerNow = e.Available
 	case "tool_call":
+		m.TurnLive = true
 		var e struct {
 			ID        string `json:"id"`
 			Name      string `json:"name"`
@@ -448,7 +463,23 @@ func (m *Model) apply(ev Event) {
 			State string `json:"state"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		m.Status = turnStatus(e.State)
+		prev := m.Status
+		next := turnStatus(e.State)
+		m.Status = next
+		switch next {
+		case "loading", "thinking", "compacting":
+			m.TurnLive = false
+			if prev != next || m.PhaseAt.IsZero() {
+				m.PhaseAt = time.Now()
+			}
+		case "streaming":
+			if !m.TurnLive && m.PhaseAt.IsZero() {
+				m.PhaseAt = time.Now()
+			}
+		case "idle", "running", "waiting":
+			m.TurnLive = false
+			m.PhaseAt = time.Time{}
+		}
 	case "status_entry":
 		var e struct {
 			Content string `json:"content"`
@@ -541,6 +572,8 @@ func (m *Model) apply(ev Event) {
 		json.Unmarshal(ev.Data, &e)
 		m.Status = "idle"
 		m.AnswerNow = false
+		m.TurnLive = false
+		m.PhaseAt = time.Time{}
 		m.Question = nil
 		m.clearErrorNotice()
 		modelName := e.Model

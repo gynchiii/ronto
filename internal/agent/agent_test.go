@@ -655,8 +655,12 @@ func TestEffortReachesTheRequestBody(t *testing.T) {
 		t.Fatalf("messages = %d, want system and user", len(msgs))
 	}
 	first, _ := msgs[0].(map[string]any)
-	if first["role"] != "system" || !strings.Contains(first["content"].(string), h.project) {
+	second, _ := msgs[1].(map[string]any)
+	if first["role"] != "system" || strings.Contains(first["content"].(string), h.project) {
 		t.Errorf("system message = %v", first)
+	}
+	if second["role"] != "user" || !strings.Contains(second["content"].(string), h.project) {
+		t.Errorf("first user message missing project context = %v", second)
 	}
 }
 
@@ -2353,12 +2357,16 @@ func TestImageAloneHasNoTextPart(t *testing.T) {
 	if err := os.WriteFile(png, onePixelPNG(), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := h.engine.Send(s.ID, "hello", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, s)
 	if _, err := h.engine.Send(s.ID, "", []string{png}); err != nil {
 		t.Fatal(err)
 	}
 	waitIdle(t, s)
 
-	msgs, _ := h.replay.Body(0)["messages"].([]any)
+	msgs, _ := h.replay.Body(h.replay.Count() - 1)["messages"].([]any)
 	user, _ := msgs[len(msgs)-1].(map[string]any)
 	parts, ok := user["content"].([]any)
 	if !ok || len(parts) != 1 {
@@ -2401,7 +2409,7 @@ func TestImageReachesThePromptAsParts(t *testing.T) {
 		t.Fatalf("user content = %v", user["content"])
 	}
 	text, _ := parts[0].(map[string]any)
-	if text["type"] != "text" || text["text"] != "what is this" {
+	if text["type"] != "text" || !strings.Contains(text["text"].(string), "what is this") {
 		t.Errorf("first part = %v", text)
 	}
 	image, _ := parts[1].(map[string]any)
@@ -2870,10 +2878,10 @@ func TestProjectRulesReachTheRequest(t *testing.T) {
 	waitIdle(t, s)
 
 	msgs, _ := h.replay.Body(0)["messages"].([]any)
-	first, _ := msgs[0].(map[string]any)
-	system, _ := first["content"].(string)
-	if !strings.Contains(system, "Rules for this project, from AGENTS.md at its root:\n"+rulesMarker) {
-		t.Errorf("the first request does not carry the rules under their label: %q", system)
+	user, _ := msgs[1].(map[string]any)
+	content, _ := user["content"].(string)
+	if !strings.Contains(content, "Rules for this project, from AGENTS.md at its root:\n"+rulesMarker) {
+		t.Errorf("the first request does not carry the rules under their label: %q", content)
 	}
 }
 
@@ -2894,16 +2902,43 @@ func TestGlobalRulesReachTheRequestAheadOfProjectRules(t *testing.T) {
 	msgs, _ := h.replay.Body(0)["messages"].([]any)
 	first, _ := msgs[0].(map[string]any)
 	system, _ := first["content"].(string)
-	gIdx := strings.Index(system, "Global rules, from "+globalPath+":\n"+globalMarker)
-	pIdx := strings.Index(system, "Rules for this project, from AGENTS.md at its root:\n"+rulesMarker)
-	if gIdx < 0 {
+	second, _ := msgs[1].(map[string]any)
+	user, _ := second["content"].(string)
+	if !strings.Contains(system, "Global rules, from "+globalPath+":\n"+globalMarker) {
 		t.Fatalf("system prompt missing global rules: %q", system)
 	}
-	if pIdx < 0 {
-		t.Fatalf("system prompt missing project rules: %q", system)
+	if !strings.Contains(user, "Rules for this project, from AGENTS.md at its root:\n"+rulesMarker) {
+		t.Fatalf("first user message missing project rules: %q", user)
 	}
-	if gIdx >= pIdx {
-		t.Fatalf("global rules (%d) did not precede project rules (%d)", gIdx, pIdx)
+}
+
+func TestCrossProjectSystemPrefixIdentical(t *testing.T) {
+	day := time.Date(2026, time.December, 22, 10, 0, 0, 0, time.Local)
+	sA := &Session{
+		Project: "/tmp/proj-alpha",
+		Created: day,
+		Entries: []store.Entry{{Seq: 1, Kind: "user", Role: "user", Content: "hi", InContext: true, At: day}},
+	}
+	sB := &Session{
+		Project: "/tmp/proj-beta",
+		Created: day,
+		Entries: []store.Entry{{Seq: 1, Kind: "user", Role: "user", Content: "hi", InContext: true, At: day}},
+	}
+	bA := minimalBrief()
+	bA.rules, bA.rulesName = "Rule A", "AGENTS.md"
+	bB := minimalBrief()
+	bB.rules, bB.rulesName = "Rule B", "AGENTS.md"
+
+	mA := sA.contextMessages(config.Agent{}, "darwin", "2026-12-22", bA, nil)
+	mB := sB.contextMessages(config.Agent{}, "darwin", "2026-12-22", bB, nil)
+	if mA[0].Content != mB[0].Content {
+		t.Fatalf("system prompts differ across projects:\nA: %q\nB: %q", mA[0].Content, mB[0].Content)
+	}
+	if !strings.Contains(mA[1].Content, "/tmp/proj-alpha") || !strings.Contains(mA[1].Content, "Rule A") {
+		t.Fatalf("session A user message missing context: %q", mA[1].Content)
+	}
+	if !strings.Contains(mB[1].Content, "/tmp/proj-beta") || !strings.Contains(mB[1].Content, "Rule B") {
+		t.Fatalf("session B user message missing context: %q", mB[1].Content)
 	}
 }
 
@@ -2960,15 +2995,12 @@ func TestProjectRulesReestimatedWhenTheFileGrows(t *testing.T) {
 	h.engine.Send(s.ID, "two", nil)
 	waitIdle(t, s)
 
-	withRules := minimalBrief()
-	withRules.rules, withRules.rulesName = grown, "AGENTS.md"
-	s.mu.Lock()
-	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), minimalBrief()).Content)
-	sysChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), withRules).Content)
-	s.mu.Unlock()
+	projRulesChars := len(prompts.SessionContext(prompts.SessionContextVars{
+		Rules: grown, RulesName: "AGENTS.md",
+	}))
 	if parts := s.Breakdown(); parts == nil {
 		t.Fatal("no breakdown after the second turn")
-	} else if want := (sysChars - baseChars) / charsPerToken; parts.Rules != want {
+	} else if want := projRulesChars / charsPerToken; parts.Rules != want {
 		t.Errorf("rules = %d, want %d: the estimate follows the grown file", parts.Rules, want)
 	} else if parts.Rules < first.Rules {
 		t.Errorf("rules = %d, want more than the %d the smaller file cost", parts.Rules, first.Rules)
@@ -2987,13 +3019,13 @@ func TestProjectRulesReadCaseInsensitive(t *testing.T) {
 	waitIdle(t, s)
 
 	msgs, _ := h.replay.Body(0)["messages"].([]any)
-	first, _ := msgs[0].(map[string]any)
-	system, _ := first["content"].(string)
-	if !strings.Contains(system, rulesMarker) {
-		t.Errorf("a lowercase agents.md was not read: %q", system)
+	second, _ := msgs[1].(map[string]any)
+	user, _ := second["content"].(string)
+	if !strings.Contains(user, rulesMarker) {
+		t.Errorf("a lowercase agents.md was not read: %q", user)
 	}
-	if !strings.Contains(system, "Rules for this project, from agents.md at its root:") {
-		t.Errorf("the label does not name the file as found: %q", system)
+	if !strings.Contains(user, "Rules for this project, from agents.md at its root:") {
+		t.Errorf("the label does not name the file as found: %q", user)
 	}
 }
 
@@ -3008,19 +3040,14 @@ func TestContextBreakdownIncludesProjectRules(t *testing.T) {
 	h.engine.Send(s.ID, "what is in this project", nil)
 	waitIdle(t, s)
 
-	withRules := minimalBrief()
-	withRules.rules, withRules.rulesName = rulesMarker, "AGENTS.md"
-	s.mu.Lock()
-	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), minimalBrief()).Content)
-	sysChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), withRules).Content)
-	s.mu.Unlock()
+	projRulesChars := len(prompts.SessionContext(prompts.SessionContextVars{
+		Rules: rulesMarker, RulesName: "AGENTS.md",
+	}))
 	parts := s.Breakdown()
 	if parts == nil {
 		t.Fatal("no breakdown after the turn")
 	}
-	// The step between the system message with and without the rules, at
-	// charsPerToken characters per token, is the rules' cost.
-	if want := (sysChars - baseChars) / charsPerToken; parts.Rules != want {
+	if want := projRulesChars / charsPerToken; parts.Rules != want {
 		t.Errorf("rules = %d, want %d", parts.Rules, want)
 	}
 	// The turn reported 3950 prompt and 48 completion tokens.

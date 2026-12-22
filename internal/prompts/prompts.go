@@ -9,7 +9,7 @@ import (
 	"text/template"
 )
 
-//go:embed system.md system_execute.md mode_plan.md mode_execute.md date_change.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_web_fetch.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md bash_started.md reread.md tool_remember.md tool_schedule.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
+//go:embed system.md system_execute.md session_context.md mode_plan.md mode_execute.md date_change.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_web_fetch.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md bash_started.md reread.md tool_remember.md tool_schedule.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
 var files embed.FS
 
 // hasTool is the has the prompt templates take: whether the tools a turn sends
@@ -25,28 +25,29 @@ var hasTool = template.FuncMap{"has": func(tool string, list []string) bool {
 }}
 
 var (
-	systemTmpl     = template.Must(template.New("system").Funcs(hasTool).Parse(mustRead("system.md")))
-	bodyTmpl       = template.Must(template.New("execute").Funcs(hasTool).Parse(mustRead("system_execute.md")))
-	modePlanTmpl   = template.Must(template.New("mode_plan").Parse(mustRead("mode_plan.md")))
-	dateChangeTmpl = template.Must(template.New("date_change").Parse(mustRead("date_change.md")))
-	carriedTmpl    = template.Must(template.New("carried").Parse(mustRead("plan_carried.md")))
-	planTmpl       = template.Must(template.New("plan").Parse(mustRead("plan.md")))
-	approvedTmpl   = template.Must(template.New("approved").Parse(mustRead("plan_approved.md")))
-	compactionTmpl = template.Must(template.New("compaction").Parse(mustRead("compaction.md")))
-	attachmentTmpl = template.Must(template.New("attachment").Parse(mustRead("attachment.md")))
-	notSentTmpl    = template.Must(template.New("not_sent").Parse(mustRead("not_sent.md")))
-	titleTmpl      = template.Must(template.New("title").Parse(mustRead("title.md")))
-	commitTmpl     = template.Must(template.New("commit").Parse(mustRead("commit_message.md")))
-	messageTmpl    = template.Must(template.New("message").Parse(mustRead("message.md")))
-	compactTmpl    = template.Must(template.New("compact").Parse(mustRead("compact.md")))
-	continueTmpl   = template.Must(template.New("continue").Parse(mustRead("plan_continue.md")))
-	resultTmpl     = template.Must(template.New("result").Parse(mustRead("subagent_result.md")))
-	denialTmpl     = template.Must(template.New("denial").Parse(mustRead("denial.md")))
-	repeatTmpl     = template.Must(template.New("repeat").Parse(mustRead("repeat.md")))
-	noteTmpl       = template.Must(template.New("note").Parse(mustRead("todo_note.md")))
-	movedTmpl      = template.Must(template.New("moved").Parse(mustRead("bash_moved.md")))
-	startedTmpl    = template.Must(template.New("started").Parse(mustRead("bash_started.md")))
-	rereadTmpl     = template.Must(template.New("reread").Parse(mustRead("reread.md")))
+	systemTmpl         = template.Must(template.New("system").Funcs(hasTool).Parse(mustRead("system.md")))
+	bodyTmpl           = template.Must(template.New("execute").Funcs(hasTool).Parse(mustRead("system_execute.md")))
+	sessionContextTmpl = template.Must(template.New("session_context").Parse(mustRead("session_context.md")))
+	modePlanTmpl       = template.Must(template.New("mode_plan").Parse(mustRead("mode_plan.md")))
+	dateChangeTmpl     = template.Must(template.New("date_change").Parse(mustRead("date_change.md")))
+	carriedTmpl        = template.Must(template.New("carried").Parse(mustRead("plan_carried.md")))
+	planTmpl           = template.Must(template.New("plan").Parse(mustRead("plan.md")))
+	approvedTmpl       = template.Must(template.New("approved").Parse(mustRead("plan_approved.md")))
+	compactionTmpl     = template.Must(template.New("compaction").Parse(mustRead("compaction.md")))
+	attachmentTmpl     = template.Must(template.New("attachment").Parse(mustRead("attachment.md")))
+	notSentTmpl        = template.Must(template.New("not_sent").Parse(mustRead("not_sent.md")))
+	titleTmpl          = template.Must(template.New("title").Parse(mustRead("title.md")))
+	commitTmpl         = template.Must(template.New("commit").Parse(mustRead("commit_message.md")))
+	messageTmpl        = template.Must(template.New("message").Parse(mustRead("message.md")))
+	compactTmpl        = template.Must(template.New("compact").Parse(mustRead("compact.md")))
+	continueTmpl       = template.Must(template.New("continue").Parse(mustRead("plan_continue.md")))
+	resultTmpl         = template.Must(template.New("result").Parse(mustRead("subagent_result.md")))
+	denialTmpl         = template.Must(template.New("denial").Parse(mustRead("denial.md")))
+	repeatTmpl         = template.Must(template.New("repeat").Parse(mustRead("repeat.md")))
+	noteTmpl           = template.Must(template.New("note").Parse(mustRead("todo_note.md")))
+	movedTmpl          = template.Must(template.New("moved").Parse(mustRead("bash_moved.md")))
+	startedTmpl        = template.Must(template.New("started").Parse(mustRead("bash_started.md")))
+	rereadTmpl         = template.Must(template.New("reread").Parse(mustRead("reread.md")))
 )
 
 func mustRead(name string) string {
@@ -131,6 +132,26 @@ func DateChange(date string) string {
 		panic("prompts: render date_change.md: " + err.Error())
 	}
 	return strings.TrimRight(b.String(), " \t\r\n")
+}
+
+// SessionContextVars are the per-project values kept out of the system prompt
+// so the system message and tool schemas stay byte-identical across projects.
+type SessionContextVars struct {
+	Project   string
+	Rules     string
+	RulesName string
+	Memory    []string
+}
+
+// SessionContext renders the per-project working directory, project rules and
+// saved notes prepended to the first user or compaction message.
+func SessionContext(v SessionContextVars) string {
+	v.Rules = strings.TrimSpace(v.Rules)
+	var b strings.Builder
+	if err := sessionContextTmpl.Execute(&b, v); err != nil {
+		panic("prompts: render session_context.md: " + err.Error())
+	}
+	return strings.TrimSpace(b.String())
 }
 
 // System renders the shared head around the body. It is the same in every
