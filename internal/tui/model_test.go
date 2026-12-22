@@ -116,6 +116,23 @@ func TestPendingPhaseShowsProcessingBeforeFirstToken(t *testing.T) {
 	}
 }
 
+func TestDuplicateUserMessageSeqIsDeduplicated(t *testing.T) {
+	var m Model
+	m.reset(Snapshot{ID: "s1"})
+	ev := Event{Type: "message", Seq: 1, Data: []byte(`{"seq":1,"text":"first prompt"}`)}
+	m.apply(ev)
+	m.apply(ev)
+	users := 0
+	for _, it := range m.Items {
+		if it.Kind == itemUser {
+			users++
+		}
+	}
+	if users != 1 {
+		t.Fatalf("user items = %d, want 1", users)
+	}
+}
+
 func TestApplyQuestionReadsAskIDAndQuestionsArray(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})

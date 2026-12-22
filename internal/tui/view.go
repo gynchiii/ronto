@@ -235,10 +235,17 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		}
 	}
 
-	// Render entire frame atomically into one buffer.
+	// Render entire frame atomically into one buffer, painting the transcript
+	// scrollbar inline in column w so animated redraws never clear and repaint it.
 	var buf bytes.Buffer
 	buf.Grow(w * h * 2)
 	buf.WriteString("\x1b[?2026h\x1b[?25l")
+	hasScroll := over == nil && !blank && len(lines) > transRows && w > 1
+	thumbTop, thumbBot := 0, 0
+	barBase := len(headerLines)
+	if hasScroll {
+		thumbTop, thumbBot = scrollThumb(start, transRows, len(lines))
+	}
 	for i := 0; i < h; i++ {
 		var s string
 		if i < len(frame) {
@@ -252,25 +259,17 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 			} else {
 				buf.WriteString(scrim)
 			}
-		} else {
-			writeLine(&buf, s, w, th.Page)
-		}
-	}
-
-	// Paint scrollbar in the rightmost margin column without clipping card ANSI.
-	if over == nil && !blank && len(lines) > transRows {
-		thumbTop, thumbBot := scrollThumb(start, transRows, len(lines))
-		barBase := len(headerLines)
-		for rowIdx := 0; rowIdx < transRows; rowIdx++ {
-			frameRow := barBase + rowIdx
-			if popTop >= 0 && frameRow >= popTop {
-				continue
-			}
+		} else if hasScroll && i >= barBase && i < barBase+transRows && (popTop < 0 || i < popTop) {
+			rowIdx := i - barBase
 			barChar := th.Muted + "│" + reset
 			if rowIdx >= thumbTop && rowIdx < thumbBot {
 				barChar = th.Ok + "┃" + reset
 			}
-			fmt.Fprintf(&buf, "\x1b[%d;%dH%s%s", frameRow+1, w, th.Page, barChar)
+			writeLine(&buf, s, w-1, th.Page)
+			buf.WriteString(th.Page)
+			buf.WriteString(barChar)
+		} else {
+			writeLine(&buf, s, w, th.Page)
 		}
 	}
 
