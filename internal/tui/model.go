@@ -531,10 +531,19 @@ func (m *Model) apply(ev Event) {
 			Steer bool   `json:"steer"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		// A message this terminal sent is already a row, so the frame only
-		// gives it its stored seq back.
+		// A message this terminal sent (or an event replayed on reconnect) is
+		// already a row, so update it in place instead of duplicating it.
 		for i := len(m.Items) - 1; i >= 0; i-- {
-			if m.Items[i].Kind == itemUser && m.Items[i].Seq == 0 && m.Items[i].Text == e.Text {
+			if m.Items[i].Kind != itemUser {
+				continue
+			}
+			if e.Seq > 0 && m.Items[i].Seq == e.Seq {
+				m.Items[i].Text = e.Text
+				m.Items[i].Steer = e.Steer
+				m.Items[i].Agent = e.From
+				return
+			}
+			if m.Items[i].Seq == 0 && m.Items[i].Text == e.Text {
 				m.Items[i].Seq = e.Seq
 				m.Items[i].Steer = e.Steer
 				return
