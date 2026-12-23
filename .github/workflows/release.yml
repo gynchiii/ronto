@@ -34,18 +34,24 @@ jobs:
           LDFLAGS="-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}"
           mkdir -p dist
 
-          for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
+          for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64 windows/amd64 windows/arm64; do
             GOOS="${target%/*}"
             GOARCH="${target#*/}"
             STAGE="dist/stage_${GOOS}_${GOARCH}"
             mkdir -p "$STAGE"
-            CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
-              go build -trimpath -ldflags "$LDFLAGS" -o "$STAGE/ronto" ./cmd/ronto
-            tar -C "$STAGE" -czf "dist/ronto_${VERSION}_${GOOS}_${GOARCH}.tar.gz" ronto
+            if [ "$GOOS" = "windows" ]; then
+              CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
+                go build -trimpath -ldflags "$LDFLAGS" -o "$STAGE/ronto.exe" ./cmd/ronto
+              (cd "$STAGE" && zip -q "../ronto_${VERSION}_${GOOS}_${GOARCH}.zip" ronto.exe)
+            else
+              CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
+                go build -trimpath -ldflags "$LDFLAGS" -o "$STAGE/ronto" ./cmd/ronto
+              tar -C "$STAGE" -czf "dist/ronto_${VERSION}_${GOOS}_${GOARCH}.tar.gz" ronto
+            fi
             rm -rf "$STAGE"
           done
 
-          (cd dist && sha256sum ronto_*.tar.gz > checksums.txt)
+          (cd dist && sha256sum ronto_*.tar.gz ronto_*.zip > checksums.txt)
           cat dist/checksums.txt
 
       - name: Upload assets to GitHub Release
@@ -54,8 +60,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/ronto_*.tar.gz dist/checksums.txt --clobber
+            gh release upload "$TAG" dist/ronto_*.tar.gz dist/ronto_*.zip dist/checksums.txt --clobber
           else
-            gh release create "$TAG" dist/ronto_*.tar.gz dist/checksums.txt \
+            gh release create "$TAG" dist/ronto_*.tar.gz dist/ronto_*.zip dist/checksums.txt \
               --title "$TAG" --generate-notes
           fi
