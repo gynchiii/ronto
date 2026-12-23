@@ -26,3 +26,16 @@ func killGroup(pid int, sig syscall.Signal) error {
 	}
 	return err
 }
+
+// signalName reports which signal killed the process, or "unknown" when the
+// platform did not say.
+func signalName(cmd *exec.Cmd) string {
+	if cmd.ProcessState == nil {
+		return "unknown"
+	}
+	status, ok := cmd.ProcessState.Sys().(syscall.WaitStatus)
+	if !ok || !status.Signaled() {
+		return "unknown"
+	}
+	return status.Signal().String()
+}

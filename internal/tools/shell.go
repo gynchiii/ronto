@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -199,7 +201,7 @@ func (r *Runner) start(ctx context.Context, args RunShellArgs, onLine func(strin
 	p.reader, p.pipe = reader, writer
 	go p.pump()
 
-	cmd := exec.CommandContext(p.runCtx, r.Shell, "-c", args.Command)
+	cmd := shellCommand(p.runCtx, r.Shell, args.Command)
 	cmd.Dir = r.Root
 	cmd.Env = append(os.Environ(), plainEnv...)
 	cmd.Stdin = nil
@@ -353,15 +355,21 @@ func (r *Runner) shellTimeout(args RunShellArgs) time.Duration {
 	}
 }
 
-// signalName reports which signal killed the process, or "unknown" when the
-// platform did not say.
-func signalName(cmd *exec.Cmd) string {
-	if cmd.ProcessState == nil {
-		return "unknown"
+func shellCommand(ctx context.Context, shell, command string) *exec.Cmd {
+	if runtime.GOOS == "windows" {
+		sh := strings.TrimSpace(shell)
+		lower := strings.ToLower(filepath.Base(sh))
+		if sh == "" || lower == "sh" || lower == "cmd" || lower == "cmd.exe" {
+			comspec := os.Getenv("ComSpec")
+			if comspec == "" {
+				comspec = "cmd.exe"
+			}
+			return exec.CommandContext(ctx, comspec, "/C", command)
+		}
+		if lower == "powershell" || lower == "powershell.exe" || lower == "pwsh" || lower == "pwsh.exe" {
+			return exec.CommandContext(ctx, sh, "-NoProfile", "-Command", command)
+		}
+		return exec.CommandContext(ctx, sh, "-c", command)
 	}
-	status, ok := cmd.ProcessState.Sys().(syscall.WaitStatus)
-	if !ok || !status.Signaled() {
-		return "unknown"
-	}
-	return status.Signal().String()
+	return exec.CommandContext(ctx, shell, "-c", command)
 }

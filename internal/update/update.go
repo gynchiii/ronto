@@ -4,6 +4,7 @@ package update
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -124,6 +125,9 @@ func (c *Client) now() time.Time {
 // AssetName returns the expected archive filename for a given version and platform.
 func AssetName(version, goos, goarch string) string {
 	v := strings.TrimPrefix(strings.TrimSpace(version), "v")
+	if goos == "windows" {
+		return fmt.Sprintf("ronto_%s_%s_%s.zip", v, goos, goarch)
+	}
 	return fmt.Sprintf("ronto_%s_%s_%s.tar.gz", v, goos, goarch)
 }
 
@@ -298,7 +302,12 @@ func (c *Client) Apply(ctx context.Context, currentVersion, targetPath string) (
 		return info, fmt.Errorf("SHA-256 mismatch for %s: got %s, want %s", info.AssetName, gotHash, wantHash)
 	}
 
-	binBytes, err := extractBinaryFromTarGz(archive, "ronto")
+	var binBytes []byte
+	if strings.HasSuffix(info.AssetName, ".zip") {
+		binBytes, err = extractBinaryFromZip(archive, "ronto.exe")
+	} else {
+		binBytes, err = extractBinaryFromTarGz(archive, "ronto")
+	}
 	if err != nil {
 		return info, fmt.Errorf("Extract %s: %w", info.AssetName, err)
 	}
@@ -345,6 +354,38 @@ func parseChecksum(sums, assetName string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func extractBinaryFromZip(archive []byte, wantName string) ([]byte, error) {
+	zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		if filepath.Base(f.Name) != wantName {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return nil, err
+		}
+		data, err := io.ReadAll(io.LimitReader(rc, maxBinaryBytes+1))
+		_ = rc.Close()
+		if err != nil {
+			return nil, err
+		}
+		if int64(len(data)) > maxBinaryBytes {
+			return nil, fmt.Errorf("%s exceeds %d byte limit", wantName, maxBinaryBytes)
+		}
+		if len(data) == 0 {
+			return nil, fmt.Errorf("%s in archive is empty", wantName)
+		}
+		return data, nil
+	}
+	return nil, fmt.Errorf("archive does not contain %s", wantName)
 }
 
 func extractBinaryFromTarGz(archive []byte, wantName string) ([]byte, error) {
