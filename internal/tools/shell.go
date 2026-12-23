@@ -335,10 +335,14 @@ func shellArgs(raw json.RawMessage) RunShellArgs {
 // shellTimeout clamps what the call asked for between a second and MaxTimeout.
 // A call that names nothing takes the configured default.
 func (r *Runner) shellTimeout(args RunShellArgs) time.Duration {
-	if args.TimeoutS == nil {
+	secs := args.TimeoutS
+	if secs == nil {
+		secs = args.Timeout
+	}
+	if secs == nil {
 		return r.Timeout
 	}
-	requested := time.Duration(*args.TimeoutS) * time.Second
+	requested := time.Duration(*secs) * time.Second
 	switch {
 	case requested < time.Second:
 		return time.Second

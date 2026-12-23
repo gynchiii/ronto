@@ -185,9 +185,10 @@ type Replacement struct {
 }
 
 type FindArgs struct {
-	Path string `json:"path"`
-	Name string `json:"name"`
-	Text string `json:"text"`
+	Path    string `json:"path"`
+	Name    string `json:"name"`
+	Text    string `json:"text"`
+	Pattern string `json:"pattern,omitempty"`
 }
 
 type RunShellArgs struct {
@@ -196,6 +197,7 @@ type RunShellArgs struct {
 	// to the person asked to allow it.
 	Description string `json:"description"`
 	TimeoutS    *int   `json:"timeout_s"`
+	Timeout     *int   `json:"timeout,omitempty"`
 	// Background starts the command and returns at once. It then has no
 	// deadline, and its output is read as it arrives.
 	Background bool `json:"background"`

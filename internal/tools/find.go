@@ -37,6 +37,9 @@ func (r *Runner) Find(ctx context.Context, raw json.RawMessage) (Result, error) 
 	if err := DecodeArgs("grep", raw, &args); err != nil {
 		return Result{}, err
 	}
+	if args.Text == "" && args.Pattern != "" {
+		args.Text = args.Pattern
+	}
 	if args.Name == "" && args.Text == "" {
 		return Result{}, errors.New("grep needs name or text")
 	}
